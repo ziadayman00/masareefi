@@ -28,9 +28,6 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: تجهيز Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: تنزيل الحزم
         run: npm ci
 
