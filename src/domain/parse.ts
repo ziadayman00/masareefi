@@ -1,0 +1,203 @@
+import type { Category, TxType } from './types';
+import { isoOf, parseISO } from './format';
+
+/**
+ * تفريغ جملة مصرية منطوقة لمبلغ وتصنيف وملاحظة.
+ * الدالة دي نقية (pure): مفيش حالة ولا تخزين، عشان تتختبر لوحدها.
+ * أمثلة: «مية وعشرين مواصلات» -> 120 / مواصلات
+ *        «الف جنيه ايجار»   -> 1000 / بيت
+ *        «خمسين أكل امبارح» -> 50 / أكل / تاريخ امبارح
+ */
+
+/** توحيد الحروف والأرقام قبل المطابقة */
+export function normalizeAr(input: string): string {
+  return String(input ?? '')
+    .toLowerCase()
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/ئ/g, 'ي')
+    .replace(/ؤ/g, 'و')
+    .replace(/ة/g, 'ه')
+    .replace(/[\u0660-\u0669]/g, (c) => String(c.charCodeAt(0) - 0x0660))
+    .replace(/[\u06F0-\u06F9]/g, (c) => String(c.charCodeAt(0) - 0x06F0))
+    .replace(/[،,]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/** أرقام الكلام المصري */
+export const NUM_WORDS: Record<string, number> = {
+  واحد: 1, واحده: 1, اتنين: 2, تنين: 2, تلاته: 3, تلات: 3, ثلاثه: 3, ثلاث: 3,
+  اربعه: 4, اربع: 4, خمسه: 5, خمس: 5, سته: 6, ست: 6, سبعه: 7, سبع: 7,
+  تمانيه: 8, تمن: 8, تمان: 8, تسعه: 9, تسع: 9, عشره: 10, عشر: 10,
+  حداشر: 11, اتناشر: 12, تلاتاشر: 13, ثلاثتاشر: 13, اربعتاشر: 14, خمستاشر: 15,
+  ستاشر: 16, سبعتاشر: 17, تمنتاشر: 18, تسعتاشر: 19,
+  عشرين: 20, تلاتين: 30, تلاتيين: 30, اربعين: 40, خمسين: 50, ستين: 60,
+  سبعين: 70, تمانين: 80, تسعين: 90,
+  ميه: 100, مايه: 100, ميتين: 200, تلتيميه: 300, تلتميه: 300, تلاتميه: 300,
+  ربعميه: 400, خمسميه: 500, ستميه: 600, سبعميه: 700, تمنميه: 800, تسعميه: 900,
+  نص: 0.5, نصين: 1, ربع: 0.25, تلت: 0.333,
+};
+
+export const MULT_WORDS: Record<string, number> = {
+  الف: 1000, الاف: 1000, الوف: 1000, الفين: 2000, مليون: 1000000, مليونين: 2000000,
+};
+
+type CatRule = { name: string; kind: TxType; words: string[] };
+
+/** كلمات بتدل على التصنيف (مكتوبة موحّدة) */
+export const CAT_WORDS: CatRule[] = [
+  { name: 'راتب', kind: 'income', words: ['راتب', 'مرتب', 'قبض', 'قبضت'] },
+  { name: 'شغل حر', kind: 'income', words: ['فريلانس', 'فري لانس', 'شغل حر', 'مشروع', 'عميل', 'شغلانه'] },
+  {
+    name: 'دخل تاني', kind: 'income',
+    words: ['دخل', 'استلمت', 'جالي', 'كسبت', 'مكافاه', 'بونص', 'ايراد', 'عيديه', 'عايديه'],
+  },
+  {
+    name: 'أكل', kind: 'expense',
+    words: ['اكل', 'فطار', 'فطور', 'غدا', 'غداء', 'عشا', 'عشاء', 'مطعم', 'كافيه', 'قهوه',
+      'ساندوتش', 'سندوتش', 'شاي', 'فاكهه', 'خضار', 'لحمه', 'فراخ', 'بيتزا', 'برجر',
+      'حلويات', 'عصير', 'نسكافيه', 'بقاله', 'دليفري', 'طلبات', 'سوبر ماركت'],
+  },
+  {
+    name: 'مواصلات', kind: 'expense',
+    words: ['مواصلات', 'تاكسي', 'ميكروباص', 'ميكروباس', 'مترو', 'بنزين', 'اوبر', 'مشوار',
+      'باص', 'اتوبيس', 'توك توك', 'قطار', 'تذكره', 'سولار'],
+  },
+  {
+    name: 'موبايل ونت', kind: 'expense',
+    words: ['باقه', 'شحن', 'رصيد', 'فودافون', 'اتصالات', 'اورنج', 'انترنت', 'موبايل', 'نت'],
+  },
+  {
+    name: 'بيت', kind: 'expense',
+    words: ['ايجار', 'كهربا', 'كهرباء', 'غاز', 'مياه', 'فاتوره', 'سباك', 'نجار', 'فرش',
+      'صيانه', 'اجهزه', 'مستلزمات'],
+  },
+  {
+    name: 'شخصي', kind: 'expense',
+    words: ['لبس', 'هدوم', 'حلاق', 'دوا', 'دكتور', 'صيدليه', 'خروجه', 'جيم', 'عطر',
+      'برفان', 'هديه', 'شخصي', 'سينما', 'ترفيه'],
+  },
+  { name: 'تحويش', kind: 'expense', words: ['حوش', 'حوشت', 'تحويش', 'اوفر', 'توفير'] },
+];
+
+const STOPWORDS = new Set(
+  ['جنيه', 'جنيهات', 'ج', 'بجنيه', 'بالجنيه', 'في', 'علي', 'على', 'من', 'عن', 'انا', 'دفعت', 'صرفت',
+    'اشتريت', 'ركبت', 'اكلت', 'جبت', 'كان', 'كانت', 'و', 'ب', 'ل', 'كمان', 'النهارده', 'امبارح',
+    'دلوقتي', 'الصبح', 'بليل', 'بعد', 'قبل', 'عشان', 'ثمن', 'قيمه', 'قبضت', 'استلمت', 'كسبت']
+    .map(normalizeAr),
+);
+
+const NORMALIZED_RULES = CAT_WORDS.map((r) => ({ ...r, words: r.words.map(normalizeAr) }));
+
+export interface ParsedSpoken {
+  /** المبلغ بالجنيه (مش قروش)، أو null لو مفيش مبلغ */
+  amount: number | null;
+  type: TxType;
+  categoryId: string | null;
+  note: string;
+  /** YYYY-MM-DD */
+  date: string;
+  /** اسم التصنيف اللي اتطابق، للتشخيص */
+  matched: string | null;
+}
+
+function findCategoryId(
+  categories: Category[],
+  name: string,
+  kind: TxType,
+): string | null {
+  const want = normalizeAr(name);
+  const active = categories.filter((c) => !c.archived && c.kind === kind);
+  const exact = active.find((c) => normalizeAr(c.name) === want);
+  if (exact) return exact.id;
+  const loose = active.find((c) => {
+    const n = normalizeAr(c.name);
+    return n.includes(want) || want.includes(n);
+  });
+  return loose ? loose.id : null;
+}
+
+export function parseSpoken(text: string, categories: Category[], today: string): ParsedSpoken {
+  const norm = normalizeAr(text);
+  const tokens = norm.split(' ').filter(Boolean);
+  let amount: number | null = null;
+  let amountTokens: string[] = [];
+
+  // 1) أرقام مكتوبة: «120 مواصلات»
+  const digit = norm.match(/\d+(?:[.,]\d+)?/);
+  if (digit) {
+    amount = parseFloat(digit[0].replace(',', '.'));
+    amountTokens = [digit[0]];
+  } else {
+    // 2) أرقام بالكلام: «مية وعشرين» = 120، «الف وخمسمية» = 1500
+    let total = 0;
+    let current = 0;
+    tokens.forEach((tok) => {
+      const t = tok.replace(/^و/, '');
+      if (MULT_WORDS[t] !== undefined) {
+        current = (current || 1) * MULT_WORDS[t];
+        total += current;
+        current = 0;
+        amountTokens.push(tok);
+      } else if (NUM_WORDS[t] !== undefined) {
+        current += NUM_WORDS[t];
+        amountTokens.push(tok);
+      }
+    });
+    if (total + current > 0) amount = total + current;
+  }
+
+  // 3) التصنيف: أول كلمة مفتاحية موجودة في الكلام
+  let match: { name: string; kind: TxType; token: string } | null = null;
+  for (const rule of NORMALIZED_RULES) {
+    for (const word of rule.words) {
+      const hit = tokens.find((raw) => {
+        const tok = raw.replace(/^و/, '').replace(/^ال/, '');
+        return word.length <= 3 ? tok === word : tok.includes(word);
+      });
+      if (hit) {
+        match = { name: rule.name, kind: rule.kind, token: hit };
+        break;
+      }
+    }
+    if (match) break;
+  }
+
+  const type: TxType = match ? match.kind : 'expense';
+  let categoryId = match ? findCategoryId(categories, match.name, type) : null;
+  if (!categoryId) {
+    const fallbackName = type === 'income' ? 'دخل تاني' : 'أخرى';
+    categoryId =
+      findCategoryId(categories, fallbackName, type) ??
+      categories.find((c) => !c.archived && c.kind === type)?.id ??
+      null;
+  }
+
+  // 4) الملاحظة: الكلام اللي فاضل بعد المبلغ والتصنيف
+  const note = tokens
+    .filter((t) => {
+      if (amountTokens.includes(t)) return false;
+      if (match && t === match.token) return false;
+      if (STOPWORDS.has(t.replace(/^و/, ''))) return false;
+      return true;
+    })
+    .join(' ')
+    .slice(0, 60);
+
+  // 5) التاريخ: «امبارح» و«أول امبارح»
+  let date = today;
+  const base = parseISO(today);
+  if (norm.includes('اول امبارح')) {
+    const d = new Date(base);
+    d.setDate(d.getDate() - 2);
+    date = isoOf(d);
+  } else if (norm.includes('امبارح')) {
+    const d = new Date(base);
+    d.setDate(d.getDate() - 1);
+    date = isoOf(d);
+  }
+
+  return { amount, type, categoryId, note, date, matched: match ? match.name : null };
+}

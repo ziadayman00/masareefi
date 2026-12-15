@@ -1,0 +1,315 @@
+import React from 'react';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+import Slider from '@react-native-community/slider';
+import { Ionicons } from '@expo/vector-icons';
+import { useTheme } from '../theme';
+import { Banner, Button, Card, Chip, SectionLabel, Segmented, Toggle } from '../ui';
+import { useStore } from '../store';
+import { APP_VERSION, CURRENCIES } from '../domain/defaults';
+import { fmtCount } from '../domain/format';
+import { dayLabel } from '../domain/format';
+import type { CurrencyCode, ThemePref } from '../domain/types';
+
+export function SettingsScreen({
+  onExport, onImport, onWipe, onAddCategory, onEditCategory,
+}: {
+  onExport: () => void;
+  onImport: () => void;
+  onWipe: () => void;
+  onAddCategory: (kind: 'expense' | 'income') => void;
+  onEditCategory: (id: string) => void;
+}) {
+  const { c, space, type } = useTheme();
+  const { state, updateSettings, setTheme, toggleCategoryArchived, play, storageOk } = useStore();
+  const s = state.settings;
+
+  const bytes = JSON.stringify(state).length;
+  const currencies = Object.keys(CURRENCIES) as CurrencyCode[];
+
+  const catBlock = (kind: 'expense' | 'income', title: string) => (
+    <>
+      <Text style={{ color: c.muted, fontSize: type.tiny, fontWeight: '700', marginTop: space.lg, marginBottom: space.xs }}>
+        {title}
+      </Text>
+      {state.categories
+        .filter((cat) => cat.kind === kind)
+        .map((cat) => {
+          const used = state.transactions.filter((t) => t.categoryId === cat.id).length;
+          return (
+            <View
+              key={cat.id}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: space.md,
+                minHeight: 56,
+                borderTopWidth: 1,
+                borderTopColor: c.line,
+              }}
+            >
+              <Text
+                numberOfLines={1}
+                style={{
+                  flex: 1,
+                  color: cat.archived ? c.muted : c.ink,
+                  fontSize: type.bodySm,
+                  fontWeight: '600',
+                  textDecorationLine: cat.archived ? 'line-through' : 'none',
+                }}
+              >
+                {cat.name}
+              </Text>
+              <View
+                style={{
+                  paddingHorizontal: 9,
+                  paddingVertical: 3,
+                  borderRadius: 999,
+                  borderWidth: 1,
+                  borderColor: c.line,
+                  backgroundColor: c.surface2,
+                }}
+              >
+                <Text style={{ color: c.ink2, fontSize: 11, fontWeight: '600' }}>
+                  {cat.archived ? 'مؤرشف' : fmtCount(used)}
+                </Text>
+              </View>
+              <Pressable
+                onPress={() => onEditCategory(cat.id)}
+                accessibilityLabel={`تعديل ${cat.name}`}
+                hitSlop={6}
+                style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}
+              >
+                <Ionicons name="pencil-outline" size={17} color={c.ink2} />
+              </Pressable>
+              <Pressable
+                onPress={() => toggleCategoryArchived(cat.id)}
+                accessibilityLabel={cat.archived ? `إرجاع ${cat.name}` : `أرشفة ${cat.name}`}
+                hitSlop={6}
+                style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}
+              >
+                <Ionicons
+                  name={cat.archived ? 'arrow-undo-outline' : 'trash-outline'}
+                  size={17}
+                  color={c.ink2}
+                />
+              </Pressable>
+            </View>
+          );
+        })}
+    </>
+  );
+
+  return (
+    <ScrollView contentContainerStyle={{ paddingHorizontal: space.xl, paddingBottom: space.xxxl }}>
+      {!storageOk ? (
+        <Banner>
+          <Text style={{ color: c.danger, fontWeight: '700' }}>مش قادر أحفظ على الجهاز.</Text>
+          {'\n'}أي حاجة تضيفها ممكن تضيع لو قفلت التطبيق، فصدّر نسخة دلوقتي.
+        </Banner>
+      ) : null}
+
+      {/* الصوت */}
+      <SectionLabel>الصوت</SectionLabel>
+      <Card>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg, minHeight: 56 }}>
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: c.ink, fontSize: type.bodySm, fontWeight: '600' }}>أصوات التطبيق</Text>
+            <Text style={{ color: c.muted, fontSize: type.tiny, marginTop: 2, lineHeight: 18 }}>
+              نغمات قصيرة عند التسجيل والحفظ. مفيش أي صوت بيشتغل لوحده.
+            </Text>
+          </View>
+          <Toggle
+            label="أصوات التطبيق"
+            value={s.sound}
+            onChange={(v) => {
+              updateSettings({ sound: v });
+              if (v) play('save');
+            }}
+          />
+        </View>
+
+        <View style={{ borderTopWidth: 1, borderTopColor: c.line, paddingTop: space.md }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+            <Text style={{ color: c.ink, fontSize: type.bodySm, fontWeight: '600' }}>مستوى الصوت</Text>
+            <Text style={{ marginStart: 'auto', color: c.ink2, fontSize: type.tiny }}>
+              {`${Math.round(s.volume * 100)}%`}
+            </Text>
+          </View>
+          <Slider
+            style={{ width: '100%', height: 40 }}
+            minimumValue={0}
+            maximumValue={1}
+            step={0.05}
+            value={s.volume}
+            disabled={!s.sound}
+            minimumTrackTintColor={c.accent}
+            maximumTrackTintColor={c.line2}
+            thumbTintColor={c.accent}
+            onSlidingComplete={(v) => updateSettings({ volume: v })}
+            accessibilityLabel="مستوى الصوت"
+          />
+        </View>
+
+        <Button
+          title="جرّب الصوت"
+          small
+          block
+          disabled={!s.sound}
+          onPress={() => play('save')}
+          style={{ marginTop: space.sm }}
+        />
+      </Card>
+
+      {/* المظهر */}
+      <View style={{ marginTop: space.xxxl }}>
+        <SectionLabel>المظهر</SectionLabel>
+        <Card>
+          <Segmented<ThemePref>
+            value={state.theme}
+            onChange={(v) => setTheme(v)}
+            options={[
+              { value: 'auto', label: 'تلقائي' },
+              { value: 'light', label: 'فاتح' },
+              { value: 'dark', label: 'غامق' },
+            ]}
+          />
+          <Text style={{ color: c.muted, fontSize: type.tiny, marginTop: space.md }}>
+            تلقائي معناه يمشي مع إعداد الموبايل.
+          </Text>
+        </Card>
+      </View>
+
+      {/* الحساب */}
+      <View style={{ marginTop: space.xxxl }}>
+        <SectionLabel>الحساب</SectionLabel>
+        <Card>
+          <Text style={{ color: c.ink2, fontSize: type.small, fontWeight: '600', marginBottom: space.sm }}>
+            العملة
+          </Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+            {currencies.map((code) => (
+              <Chip
+                key={code}
+                label={CURRENCIES[code].name}
+                active={s.currency === code}
+                onPress={() => updateSettings({ currency: code })}
+              />
+            ))}
+          </View>
+          <Text style={{ color: c.muted, fontSize: type.tiny, marginTop: space.md, lineHeight: 20 }}>
+            بيغيّر الرمز اللي بيتكتب جنب الأرقام بس. مفيش تحويل عملات، الأرقام زي ما هي.
+          </Text>
+
+          <View style={{ height: 1, backgroundColor: c.line, marginVertical: space.lg }} />
+
+          <Text style={{ color: c.ink2, fontSize: type.small, fontWeight: '600', marginBottom: space.sm }}>
+            الشهر بيبدأ يوم
+          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+            <Pressable
+              onPress={() => updateSettings({ monthStart: Math.max(1, s.monthStart - 1) })}
+              accessibilityLabel="يوم قبل"
+              style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
+            >
+              <Ionicons name="remove" size={20} color={c.ink2} />
+            </Pressable>
+            <Text style={{ flex: 1, textAlign: 'center', color: c.ink, fontSize: 22, fontWeight: '700' }}>
+              {s.monthStart}
+            </Text>
+            <Pressable
+              onPress={() => updateSettings({ monthStart: Math.min(28, s.monthStart + 1) })}
+              accessibilityLabel="يوم بعد"
+              style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
+            >
+              <Ionicons name="add" size={20} color={c.ink2} />
+            </Pressable>
+          </View>
+          <Text style={{ color: c.muted, fontSize: type.tiny, marginTop: space.sm, lineHeight: 20 }}>
+            لو مرتبك بيوصل يوم 25، خليه 25 والعمليات من 25 لـ 24 تتحسب في شهر واحد.
+          </Text>
+        </Card>
+      </View>
+
+      {/* التصنيفات */}
+      <View style={{ marginTop: space.xxxl }}>
+        <SectionLabel>التصنيفات</SectionLabel>
+        <Card plain>
+          {catBlock('expense', 'المصروف')}
+          {catBlock('income', 'الدخل')}
+          <View style={{ flexDirection: 'row', gap: space.sm, marginVertical: space.lg }}>
+            <View style={{ flex: 1 }}>
+              <Button title="+ تصنيف مصروف" small block onPress={() => onAddCategory('expense')} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Button title="+ تصنيف دخل" small block onPress={() => onAddCategory('income')} />
+            </View>
+          </View>
+        </Card>
+      </View>
+
+      {/* النسخة الاحتياطية */}
+      <View style={{ marginTop: space.xxxl }}>
+        <SectionLabel>النسخة الاحتياطية</SectionLabel>
+        <Card>
+          <Text style={{ color: c.muted, fontSize: type.tiny, lineHeight: 22, marginBottom: space.lg }}>
+            كل حاجة على الموبايل نفسه. لو غيّرت الجهاز أو مسحت بيانات التطبيق، البيانات تروح.
+            صدّر ملف من وقت للتاني واحفظه في Drive أو ابعته لنفسك.
+          </Text>
+          <Button title="صدّر ملف JSON" variant="primary" block onPress={onExport} />
+          <Button title="استورد من ملف" block onPress={onImport} style={{ marginTop: space.sm }} />
+          <Text style={{ color: c.muted, fontSize: type.tiny, marginTop: space.md }}>
+            {state.lastExportAt
+              ? `آخر تصدير: ${dayLabel(state.lastExportAt.slice(0, 10))}`
+              : 'لسه مصدّرتش نسخة'}
+          </Text>
+        </Card>
+      </View>
+
+      {/* البيانات */}
+      <View style={{ marginTop: space.xxxl }}>
+        <SectionLabel>البيانات</SectionLabel>
+        <Card plain>
+          {[
+            ['العمليات', fmtCount(state.transactions.length)],
+            ['التصنيفات', fmtCount(state.categories.length)],
+            ['حجم البيانات', `${(bytes / 1024).toFixed(1)} KB`],
+          ].map(([k, v], i) => (
+            <View
+              key={k}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                minHeight: 56,
+                borderTopWidth: i === 0 ? 0 : 1,
+                borderTopColor: c.line,
+              }}
+            >
+              <Text style={{ flex: 1, color: c.ink, fontSize: type.bodySm, fontWeight: '600' }}>{k}</Text>
+              <Text style={{ color: c.ink, fontSize: type.bodySm, fontWeight: '700', writingDirection: 'ltr' }}>
+                {v}
+              </Text>
+            </View>
+          ))}
+          <Button
+            title="امسح كل البيانات"
+            variant="danger"
+            block
+            onPress={onWipe}
+            style={{ marginVertical: space.lg }}
+          />
+        </Card>
+      </View>
+
+      <View style={{ marginTop: space.xxxl }}>
+        <SectionLabel>عن التطبيق</SectionLabel>
+        <Card>
+          <Text style={{ color: c.muted, fontSize: type.tiny, lineHeight: 22 }}>
+            {`مصاريفي · إصدار ${APP_VERSION}\n`}
+            بيشتغل بدون إنترنت، وبيحفظ على جهازك. التعرف على الكلام من الجهاز نفسه
+            وبيحتاج نت لحظة التسجيل بس، وممكن تكتب بدله في أي وقت.
+          </Text>
+        </Card>
+      </View>
+    </ScrollView>
+  );
+}

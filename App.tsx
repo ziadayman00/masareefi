@@ -1,0 +1,223 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { StatusBar } from 'expo-status-bar';
+import { View } from 'react-native';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { ThemeProvider, useTheme } from './src/theme';
+import { StoreProvider, useStore } from './src/store';
+import { Header, TabBar } from './src/components/Chrome';
+import { ConfirmSheet } from './src/components/Sheet';
+import { HomeScreen } from './src/screens/HomeScreen';
+import { TransactionsScreen } from './src/screens/TransactionsScreen';
+import { BudgetScreen } from './src/screens/BudgetScreen';
+import { GoalsScreen } from './src/screens/GoalsScreen';
+import { SettingsScreen } from './src/screens/SettingsScreen';
+import { VoiceSheet } from './src/voice/VoiceSheet';
+import { CategoryForm, DepositForm, GoalForm, TransactionForm } from './src/sheets/forms';
+import { exportBackup, importBackup } from './src/backup';
+import { shiftMonth, thisPeriod } from './src/domain/period';
+import { monthLabel } from './src/domain/format';
+import type { TabId } from './src/domain/types';
+
+type Screen = TabId | 'settings';
+
+export default function App() {
+  return (
+    <SafeAreaProvider>
+      <StoreProvider>
+        <Themed />
+      </StoreProvider>
+    </SafeAreaProvider>
+  );
+}
+
+/** بيقرا المظهر من الحالة، وبعدين يبني الواجهة جوه الثيم */
+function Themed() {
+  const { state } = useStore();
+  return (
+    <ThemeProvider pref={state.theme}>
+      <Shell />
+    </ThemeProvider>
+  );
+}
+
+function Shell() {
+  const { c, dark, space } = useTheme();
+  const store = useStore();
+  const { state, status, clearStatus, play, showStatus } = store;
+
+  const [screen, setScreen] = useState<Screen>('home');
+  const [period, setPeriod] = useState(() => thisPeriod(state.settings.monthStart));
+
+  const [voiceOpen, setVoiceOpen] = useState(false);
+  const [txForm, setTxForm] = useState<{ open: boolean; id?: string | null }>({ open: false });
+  const [goalForm, setGoalForm] = useState<{ open: boolean; id?: string | null }>({ open: false });
+  const [deposit, setDeposit] = useState<{ open: boolean; id: string | null }>({ open: false, id: null });
+  const [catForm, setCatForm] = useState<{ open: boolean; id?: string | null; kind: 'expense' | 'income' }>({
+    open: false,
+    id: null,
+    kind: 'expense',
+  });
+  const [wipeOpen, setWipeOpen] = useState(false);
+
+  /* لو بداية الشهر اتغيرت، الشهر المعروض يتظبط */
+  useEffect(() => {
+    setPeriod(thisPeriod(state.settings.monthStart));
+  }, [state.settings.monthStart]);
+
+  const goTo = useCallback((next: Screen) => {
+    clearStatus();
+    if (next !== screen) play('nav');
+    setScreen(next);
+  }, [clearStatus, play, screen]);
+
+  const onExport = async () => {
+    const res = await exportBackup(state);
+    if (res.ok) {
+      showStatus(`صدّرنا ${res.fileName ?? 'الملف'}`);
+      play('save');
+    } else if (res.message) {
+      showStatus(res.message);
+      play('error');
+    }
+  };
+
+  const onImport = async () => {
+    const res = await importBackup();
+    if (res.canceled) return;
+    if (!res.ok || !res.state) {
+      showStatus(res.message ?? 'الاستيراد وقف');
+      play('error');
+      return;
+    }
+    store.replaceState(res.state);
+    showStatus(`اتستورد: ${res.state.transactions.length} عملية`);
+    play('save');
+    setScreen('home');
+    setPeriod(thisPeriod(res.state.settings.monthStart));
+  };
+
+  const headerSub = () => {
+    if (screen === 'settings') return 'الصوت، العملة، والنسخة الاحتياطية';
+    if (screen === 'home') {
+      const n = state.transactions.length;
+      return n ? `${n} ${n === 1 ? 'عملية محفوظة' : 'عمليات محفوظة'} على جهازك` : 'بياناتك على جهازك';
+    }
+    return monthLabel(period);
+  };
+
+  const screenView = () => {
+    switch (screen) {
+      case 'home':
+        return (
+          <HomeScreen
+            period={period}
+            onPrev={() => setPeriod((p) => shiftMonth(p, -1))}
+            onNext={() => setPeriod((p) => shiftMonth(p, 1))}
+            goTo={goTo}
+            onVoice={() => setVoiceOpen(true)}
+            onAddManual={() => setTxForm({ open: true })}
+          />
+        );
+      case 'tx':
+        return (
+          <TransactionsScreen
+            period={period}
+            onPrev={() => setPeriod((p) => shiftMonth(p, -1))}
+            onNext={() => setPeriod((p) => shiftMonth(p, 1))}
+            onEdit={(id) => setTxForm({ open: true, id })}
+            onAdd={() => setTxForm({ open: true })}
+          />
+        );
+      case 'budget':
+        return (
+          <BudgetScreen
+            period={period}
+            onPrev={() => setPeriod((p) => shiftMonth(p, -1))}
+            onNext={() => setPeriod((p) => shiftMonth(p, 1))}
+          />
+        );
+      case 'goals':
+        return (
+          <GoalsScreen
+            onAdd={() => setGoalForm({ open: true })}
+            onEdit={(id) => setGoalForm({ open: true, id })}
+            onDeposit={(id) => setDeposit({ open: true, id })}
+          />
+        );
+      case 'settings':
+      default:
+        return (
+          <SettingsScreen
+            onExport={onExport}
+            onImport={onImport}
+            onWipe={() => setWipeOpen(true)}
+            onAddCategory={(kind) => setCatForm({ open: true, kind })}
+            onEditCategory={(id) => setCatForm({ open: true, id, kind: 'expense' })}
+          />
+        );
+    }
+  };
+
+  return (
+    <View style={{ flex: 1, backgroundColor: c.page }}>
+      <StatusBar style={dark ? 'light' : 'dark'} />
+      <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: c.page }}>
+        <Header
+          title={
+            screen === 'home' ? 'مصاريفي'
+              : screen === 'tx' ? 'العمليات'
+                : screen === 'budget' ? 'الميزانية'
+                  : screen === 'goals' ? 'التحويش'
+                    : 'الإعدادات'
+          }
+          subtitle={headerSub()}
+          status={status}
+          actionIcon={screen === 'settings' ? 'chevron-back' : 'settings-outline'}
+          actionLabel={screen === 'settings' ? 'رجوع' : 'الإعدادات'}
+          onAction={() => goTo(screen === 'settings' ? 'home' : 'settings')}
+        />
+        <View style={{ flex: 1 }}>{screenView()}</View>
+        <TabBar
+          tab={screen}
+          onChange={(t) => goTo(t)}
+          onMic={() => setVoiceOpen(true)}
+          showMic={screen !== 'settings' && !(screen === 'home' && state.transactions.length === 0)}
+          micActive={voiceOpen}
+        />
+      </SafeAreaView>
+
+      <VoiceSheet
+        visible={voiceOpen}
+        onClose={() => setVoiceOpen(false)}
+        onManual={() => setTxForm({ open: true })}
+      />
+      <TransactionForm
+        visible={txForm.open}
+        txId={txForm.id}
+        onClose={() => setTxForm({ open: false })}
+      />
+      <GoalForm visible={goalForm.open} goalId={goalForm.id} onClose={() => setGoalForm({ open: false })} />
+      <DepositForm visible={deposit.open} goalId={deposit.id} onClose={() => setDeposit({ open: false, id: null })} />
+      <CategoryForm
+        visible={catForm.open}
+        categoryId={catForm.id}
+        kind={catForm.kind}
+        onClose={() => setCatForm({ open: false, id: null, kind: 'expense' })}
+      />
+      <ConfirmSheet
+        visible={wipeOpen}
+        title="تمسح كل البيانات؟"
+        body={`هتتمسح ${state.transactions.length} عملية وكل الميزانيات والأهداف. مفيش رجعة بعد كده إلا لو عندك ملف نسخة.`}
+        okLabel="امسح كل حاجة"
+        danger
+        onCancel={() => setWipeOpen(false)}
+        onConfirm={() => {
+          store.wipe();
+          setWipeOpen(false);
+          setScreen('home');
+          showStatus('اتمسح كله');
+        }}
+      />
+    </View>
+  );
+}
