@@ -110,6 +110,19 @@ export function VoiceSheet({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [speech.error]);
 
+  /* للفحص البصري على الويب فقط: ?vstate=correct|confirm يفتح الحالة على طول */
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined' || !visible) return;
+    const q = new URLSearchParams(window.location.search).get('vstate');
+    if (!q) return;
+    setTranscript('قهوة بستة وتسعين');
+    setDraft({
+      type: 'expense', amount: '96', categoryId: 'c-akl', note: 'قهوة', date: todayISO(), missingAmount: false,
+    });
+    setMode(q === 'correct' ? 'correct' : 'confirm');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible]);
+
   const save = () => {
     if (!draft) return;
     const minor = toMinor(draft.amount);
@@ -183,6 +196,17 @@ export function VoiceSheet({
           <Text style={{ color: c.muted, fontSize: 12.5, textAlign: 'center', marginTop: 6 }}>
             {isFix ? 'قول الصح وأنا أظبطه' : 'اتكلم عادي، هسجّل أول ما تسكت'}
           </Text>
+
+          {/* في التصحيح لازم تشوف بتصحّح إيه، مش تفتكر */}
+          {isFix && draft ? (
+            <Text style={{ color: c.ink2, fontSize: 13, textAlign: 'center', marginTop: 12 }}>
+              {(() => {
+                const cat = state.categories.find((x) => x.id === draft.categoryId)?.name ?? '';
+                const amt = draft.amount ? `${draft.amount} ${curSym(state.settings.currency)}` : 'من غير مبلغ';
+                return `بتصحّح: ${draft.note || cat || 'المصروف'} · ${amt}`;
+              })()}
+            </Text>
+          ) : null}
 
           <Text
             numberOfLines={3}
