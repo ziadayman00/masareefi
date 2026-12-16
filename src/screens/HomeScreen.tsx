@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme';
 import { CatChip } from '../ui';
@@ -125,7 +125,12 @@ export function HomeScreen({
           <Ionicons name="chevron-down" size={15} color={c.ink2} />
           <Text style={{ color: c.ink, fontSize: 14.5, fontWeight: '700' }}>{monthLabel(period)}</Text>
         </Pressable>
-        <View style={{ marginStart: 'auto' }}>
+        <View style={{ marginStart: 'auto', flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <Image
+            source={require('../../assets/android-icon-foreground.png')}
+            style={{ width: 30, height: 30, tintColor: c.ink }}
+            resizeMode="contain"
+          />
           <View
             style={{
               width: 40,
