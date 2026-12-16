@@ -42,7 +42,7 @@ export function Gam3eyatScreen({ onAdd }: { onAdd: () => void }) {
 
   return (
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 120, paddingHorizontal: 22 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', paddingTop: 6 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 6 }}>
         <View
           style={{
             width: 40, height: 40, borderRadius: 999, alignItems: 'center', justifyContent: 'center',
@@ -51,14 +51,14 @@ export function Gam3eyatScreen({ onAdd }: { onAdd: () => void }) {
         >
           <Text style={{ color: c.ink, fontSize: 16, fontWeight: '700' }}>ز</Text>
         </View>
-        <View style={{ marginStart: 'auto' }}>
+        <View>
           <View style={{ width: 40, height: 40, borderRadius: 999, alignItems: 'center', justifyContent: 'center', ...glass }}>
             <Ionicons name="ellipsis-horizontal" size={18} color={c.ink2} />
           </View>
         </View>
       </View>
 
-      <Text style={{ color: c.ink, fontSize: 34, fontWeight: '800', marginTop: 24 }}>الجمعيات</Text>
+      <Text style={{ color: c.ink, fontSize: 34, fontWeight: '800', marginTop: 16 }}>الجمعيات</Text>
       <Text style={{ color: c.muted, fontSize: 13, marginTop: 4 }}>
         {list.length === 0 ? 'مفيش جمعيات لسه' : `${list.length} جمعية شغالة`}
       </Text>
@@ -107,7 +107,7 @@ export function Gam3eyatScreen({ onAdd }: { onAdd: () => void }) {
           </View>
 
           {/* دواير الأعضاء */}
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 30 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 22 }}>
             {mine.members.map((m, i) => (
               <View key={`${m}-${i}`} style={{ alignItems: 'center', width: 56 }}>
                 <View
@@ -140,7 +140,7 @@ export function Gam3eyatScreen({ onAdd }: { onAdd: () => void }) {
             ))}
           </View>
 
-          <View style={{ flexDirection: 'row', alignItems: 'flex-start', marginTop: 26 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-start', marginTop: 18 }}>
             <View style={{ flex: 1, paddingStart: 0 }}>
               <Text numberOfLines={1} style={{ color: c.ink, fontSize: 19, fontWeight: '800' }}>
                 {st.nextDueMonth ? monthLabel(st.nextDueMonth) : 'خلصت'}
@@ -164,12 +164,22 @@ export function Gam3eyatScreen({ onAdd }: { onAdd: () => void }) {
           </View>
 
           {list.length > 1 ? (
-            <View style={{ marginTop: 32 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
-                <Text style={{ color: c.ink, fontSize: 15.5, fontWeight: '700' }}>{list[1].name}</Text>
-                <Text style={{ color: c.muted, fontSize: 12.5, marginStart: 'auto' }}>
-                  {`${list[1].members.length} أفراد · القسط ${fmt(list[1].installment)} ${sym}`}
-                </Text>
+            <View style={{ marginTop: 20 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
+                <View style={{ flexShrink: 1 }}>
+                  <Text numberOfLines={1} style={{ color: c.ink, fontSize: 15.5, fontWeight: '700' }}>
+                    {list[1].name}
+                  </Text>
+                  <Text numberOfLines={1} style={{ color: c.muted, fontSize: 12.5, marginTop: 4 }}>
+                    {`${list[1].members.length} أفراد · القسط ${fmt(list[1].installment)} ${sym}`}
+                  </Text>
+                </View>
+                <View style={{ alignItems: 'flex-start' }}>
+                  <Text style={{ color: c.muted, fontSize: 12 }}>عليك</Text>
+                  <Text style={{ color: c.ink, fontSize: 15.5, fontWeight: '700', marginTop: 2, writingDirection: 'ltr' }}>
+                    {fmt(list[1].installment)}
+                  </Text>
+                </View>
               </View>
               <View style={{ flexDirection: 'row', gap: 4, marginTop: 10 }}>
                 {list[1].members.map((_, i) => (
@@ -179,7 +189,7 @@ export function Gam3eyatScreen({ onAdd }: { onAdd: () => void }) {
             </View>
           ) : null}
 
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 26 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 16 }}>
             <View style={{ width: 5, height: 5, borderRadius: 99, backgroundColor: c.ink, opacity: 0.55 }} />
             <Text style={{ color: c.muted, fontSize: 12.5 }}>هيوصلك تنبيه قبل القسط بـ3 أيام</Text>
           </View>
@@ -194,7 +204,7 @@ export function Gam3eyatScreen({ onAdd }: { onAdd: () => void }) {
         accessibilityRole="button"
         style={({ pressed }) => ({
           height: 56, borderRadius: 999, alignItems: 'center', justifyContent: 'center',
-          backgroundColor: c.accent, marginTop: 34, transform: [{ scale: pressed ? 0.98 : 1 }],
+          backgroundColor: c.accent, marginTop: 20, marginBottom: 8, transform: [{ scale: pressed ? 0.98 : 1 }],
         })}
       >
         <Text style={{ color: c.onAccent, fontSize: 17, fontWeight: '700' }}>اعمل جمعية جديدة</Text>
