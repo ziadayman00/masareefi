@@ -91,8 +91,13 @@ export function GoalsScreen({
       showsVerticalScrollIndicator={false}
       contentContainerStyle={{ paddingBottom: 120, paddingHorizontal: 22 }}
     >
+      <Text style={{ color: c.ink, fontSize: 34, fontWeight: '800', marginTop: 16 }}>الأهداف</Text>
+      <Text style={{ color: c.muted, fontSize: 13, marginTop: 4 }}>
+        {arCount(goals.length, 'هدف واحد شغال', 'هدفين شغالين', 'أهداف شغالة')}
+      </Text>
+
       {/* الرقم الكبير: المحوّش في كل الأهداف */}
-      <View style={{ alignItems: 'center', marginTop: 26 }}>
+      <View style={{ alignItems: 'center', marginTop: 22 }}>
         <Text style={{ color: c.muted, fontSize: 13 }}>
           {`محوّش في ${arCount(goals.length, 'هدف واحد', 'هدفين', 'أهداف')}`}
         </Text>

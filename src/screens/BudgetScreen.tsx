@@ -19,6 +19,8 @@ export function BudgetScreen({
 }: { period: string; onPrev: () => void; onNext: () => void }) {
   const { c, dark } = useTheme();
   const { state, setBudget, copyBudget, play } = useStore();
+  /* السقف بيتعرض منسّق وهو مش متعدّل، ورقم خام وهو متعدّل */
+  const [editingCap, setEditingCap] = React.useState<string | null>(null);
   const budgets = state.budgets[period] ?? {};
   const byCat = spentByCategory(state, period);
   const cats = activeCategories(state, 'expense');
@@ -121,7 +123,9 @@ export function BudgetScreen({
                 {cat.name}
               </Text>
               <TextInput
-                defaultValue={cap ? fmtInput(cap) : ''}
+                key={`${cat.id}-${cap}-${editingCap === cat.id ? 'e' : 'r'}`}
+                defaultValue={cap ? (editingCap === cat.id ? fmtInput(cap) : fmt(cap)) : ''}
+                onFocus={() => setEditingCap(cat.id)}
                 placeholder="حدد"
                 placeholderTextColor={c.muted}
                 keyboardType="decimal-pad"
@@ -130,6 +134,7 @@ export function BudgetScreen({
                 onEndEditing={(e) => {
                   const minor = toMinor(e.nativeEvent.text);
                   setBudget(period, cat.id, minor ?? 0);
+                  setEditingCap(null);
                   haptic.select();
                 }}
                 style={{

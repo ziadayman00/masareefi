@@ -146,6 +146,42 @@ function Shell() {
     });
   }, [store.ready, state.transactions.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  /* للفحص البصري على الويب فقط: ?goal=1 يزرع هدفين بتحويش حقيقي عليهم */
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    if (new URLSearchParams(window.location.search).get('goal') !== '1') return;
+    if (!store.ready || state.goals.length) return;
+    store.addGoal('لابتوب', 3000000);
+    store.addGoal('احتياطي', 1000000);
+  }, [store.ready, state.goals.length]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    if (new URLSearchParams(window.location.search).get('goal') !== '1') return;
+    if (!store.ready || state.goals.length !== 2) return;
+    if (state.transactions.some((t) => t.goalId)) return;
+    const today = new Date();
+    const iso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-0${Math.min(9, today.getDate())}`;
+    store.addTransaction({
+      type: 'expense', amount: 850000, categoryId: 'c-tahweesh', note: 'لابتوب', date: iso, goalId: state.goals[0].id,
+    });
+    store.addTransaction({
+      type: 'expense', amount: 250000, categoryId: 'c-tahweesh', note: 'احتياطي', date: iso, goalId: state.goals[1].id,
+    });
+  }, [store.ready, state.goals.length, state.transactions.length]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /* للفحص البصري على الويب فقط: ?caps=1 يحط سقوف للميزانية، واحد منهم متعدّي */
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    if (new URLSearchParams(window.location.search).get('caps') !== '1') return;
+    if (!store.ready || !state.transactions.length) return;
+    if (Object.keys(state.budgets[period] ?? {}).length) return;
+    store.setBudget(period, 'c-mowaslat', 300000);
+    store.setBudget(period, 'c-akl', 250000);
+    store.setBudget(period, 'c-beit', 150000);
+    store.setBudget(period, 'c-mobile', 50000);
+  }, [store.ready, state.transactions.length, state.budgets, period]); // eslint-disable-line react-hooks/exhaustive-deps
+
   /* لو بداية الشهر اتغيرت، الشهر المعروض يتظبط */
   useEffect(() => {
     setPeriod(thisPeriod(state.settings.monthStart));
