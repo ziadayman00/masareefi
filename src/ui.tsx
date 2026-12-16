@@ -1,6 +1,6 @@
 import React from 'react';
 import {
-  ActivityIndicator, Pressable, StyleSheet, Switch as RNSwitch, Text, TextInput, View,
+  ActivityIndicator, Animated, Pressable, StyleSheet, Text, TextInput, View,
 } from 'react-native';
 import type { StyleProp, TextStyle, ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -43,10 +43,12 @@ export function Screen({ children, style }: { children: React.ReactNode; style?:
   );
 }
 
-export function SectionLabel({ children, end }: { children: React.ReactNode; end?: React.ReactNode }) {
+export function SectionLabel({
+  children, end, top = 0,
+}: { children: React.ReactNode; end?: React.ReactNode; top?: number }) {
   const { c, space, type } = useTheme();
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.sm, marginBottom: space.md }}>
+    <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.sm, marginBottom: space.md, marginTop: top }}>
       <Text style={{ color: c.muted, fontSize: type.tiny, fontWeight: '600' }}>{children}</Text>
       {end ? <View style={{ marginStart: 'auto' }}>{end}</View> : null}
     </View>
@@ -473,17 +475,49 @@ export function EmptyState({
   );
 }
 
+/**
+ * المفتاح: مسار واحد والقرص جواه. مش بنستخدم RNSwitch لأن الويب بيرسمه
+ * مسار وقرص منفصلين، فاللي بنشوفه في الفحص لازم يكون هو اللي بيشتغل على الموبايل.
+ */
 export function Toggle({
   value, onChange, label,
 }: { value: boolean; onChange: (v: boolean) => void; label: string }) {
-  const { c } = useTheme();
+  const { c, dark } = useTheme();
+  const W = 52;
+  const H = 32;
+  const T = 26;
+  const pad = (H - T) / 2;
+  /* left مش translateX: translateX بيتقلب مع الاتجاه على الموبايل وبيسيب الويب،
+     وده اللي كان بيخلي القرص بره المسار. left فيزيائي على الاتنين. */
+  const shift = React.useRef(new Animated.Value(value ? W - T - pad : pad)).current;
+  React.useEffect(() => {
+    Animated.timing(shift, {
+      toValue: value ? W - T - pad : pad, duration: 160, useNativeDriver: false,
+    }).start();
+  }, [value, shift, W, T, pad]);
   return (
-    <RNSwitch
+    <Pressable
+      onPress={() => onChange(!value)}
+      accessibilityRole="switch"
       accessibilityLabel={label}
-      value={value}
-      onValueChange={onChange}
-      trackColor={{ false: c.line2, true: c.accent }}
-      thumbColor={c.surface}
-    />
+      accessibilityState={{ checked: value }}
+      style={{ width: W, height: H, justifyContent: 'center' }}
+    >
+      <View
+        style={{
+          width: W, height: H, borderRadius: 999,
+          backgroundColor: value ? c.accent : (dark ? 'rgba(255,255,255,0.16)' : c.line2),
+        }}
+      />
+      <Animated.View
+        pointerEvents="none"
+        style={{
+          position: 'absolute',
+          left: shift,
+          width: T, height: T, borderRadius: 999,
+          backgroundColor: value ? c.onAccent : (dark ? '#F2F4F1' : '#FFFFFF'),
+        }}
+      />
+    </Pressable>
   );
 }

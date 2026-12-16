@@ -25,6 +25,13 @@ export function SettingsScreen({
   onEditCategory: (id: string) => void;
 }) {
   const { c, space, type } = useTheme();
+  /* للفحص البصري على الويب فقط: ?sound=0 / ?sound=1 يوريك الحالتين */
+  const soundOverride = Platform.OS === 'web' && typeof window !== 'undefined'
+    ? (() => {
+        const q = new URLSearchParams(window.location.search).get('sound');
+        return q === '0' ? false : q === '1' ? true : null;
+      })()
+    : null;
   const { state, updateSettings, setTheme, toggleCategoryArchived, play, storageOk } = useStore();
   const s = state.settings;
   const perf = usePerf();
@@ -138,7 +145,7 @@ export function SettingsScreen({
   );
 
   return (
-    <ScrollView contentContainerStyle={{ paddingHorizontal: space.xl, paddingBottom: space.xxxl }}>
+    <ScrollView contentContainerStyle={{ paddingHorizontal: space.xl, paddingBottom: 120 }}>
       <Text style={{ color: c.ink, fontSize: 34, fontWeight: '800', marginTop: 16 }}>الإعدادات</Text>
       <Text style={{ color: c.muted, fontSize: 13, marginTop: 4, marginBottom: 18 }}>
         {`النسخة ${APP_VERSION}`}
@@ -163,7 +170,7 @@ export function SettingsScreen({
           </View>
           <Toggle
             label="أصوات التطبيق"
-            value={s.sound}
+            value={soundOverride ?? s.sound}
             onChange={(v) => {
               updateSettings({ sound: v });
               if (v) play('save');
@@ -205,7 +212,7 @@ export function SettingsScreen({
 
       {/* المظهر */}
       <View style={{ marginTop: space.xxxl }}>
-        <SectionLabel>المظهر</SectionLabel>
+        <SectionLabel top={space.xxxl}>المظهر</SectionLabel>
         <Card>
           <Segmented<ThemePref>
             value={state.theme}
@@ -224,7 +231,7 @@ export function SettingsScreen({
 
       {/* الحساب */}
       <View style={{ marginTop: space.xxxl }}>
-        <SectionLabel>الحساب</SectionLabel>
+        <SectionLabel top={space.xxxl}>الحساب</SectionLabel>
         <Card>
           <Text style={{ color: c.ink2, fontSize: type.small, fontWeight: '600', marginBottom: space.sm }}>
             العملة
@@ -275,7 +282,7 @@ export function SettingsScreen({
 
       {/* التصنيفات */}
       <View style={{ marginTop: space.xxxl }}>
-        <SectionLabel>التصنيفات</SectionLabel>
+        <SectionLabel top={space.xxxl}>التصنيفات</SectionLabel>
         <Card plain>
           {catBlock('expense', 'المصروف')}
           {catBlock('income', 'الدخل')}
@@ -292,7 +299,7 @@ export function SettingsScreen({
 
       {/* النسخة الاحتياطية */}
       <View style={{ marginTop: space.xxxl }}>
-        <SectionLabel>النسخة الاحتياطية</SectionLabel>
+        <SectionLabel top={space.xxxl}>النسخة الاحتياطية</SectionLabel>
         <Card>
           <Text style={{ color: c.muted, fontSize: type.tiny, lineHeight: 22, marginBottom: space.lg }}>
             كل حاجة على الموبايل نفسه. لو غيّرت الجهاز أو مسحت بيانات التطبيق، البيانات تروح.
@@ -310,7 +317,7 @@ export function SettingsScreen({
 
       {/* البيانات */}
       <View style={{ marginTop: space.xxxl }}>
-        <SectionLabel>البيانات</SectionLabel>
+        <SectionLabel top={space.xxxl}>البيانات</SectionLabel>
         <Card plain>
           {[
             ['العمليات', fmtCount(state.transactions.length)],
@@ -345,7 +352,7 @@ export function SettingsScreen({
 
       {/* التعرف على الكلام: حالة حقيقية من الجهاز + تنزيل موديل العربي */}
       <View style={{ marginTop: space.xxxl }}>
-        <SectionLabel>التعرف على الكلام</SectionLabel>
+        <SectionLabel top={space.xxxl}>التعرف على الكلام</SectionLabel>
         <Card>
           <Text style={{ color: c.muted, fontSize: type.tiny, lineHeight: 22, marginBottom: space.lg }}>
             التطبيق بيستخدم خدمة التعرف بتاعة النظام. على أندرويد 13+ تقدر تنزّل
@@ -392,7 +399,7 @@ export function SettingsScreen({
 
       {/* الأداء: القياس اللي التطبيق بيعتمد عليه في قرار البلور */}
       <View style={{ marginTop: space.xxxl }}>
-        <SectionLabel>الأداء</SectionLabel>
+        <SectionLabel top={space.xxxl}>الأداء</SectionLabel>
         <Card>
           <Text style={{ color: c.muted, fontSize: type.tiny, lineHeight: 22, marginBottom: space.lg }}>
             التطبيق بيقيس إيقاع الفريمات بنفسه كل ٦٠ فريم. لو البلور الحقيقي نزّل
@@ -428,7 +435,7 @@ export function SettingsScreen({
       </View>
 
       <View style={{ marginTop: space.xxxl }}>
-        <SectionLabel>عن التطبيق</SectionLabel>
+        <SectionLabel top={space.xxxl}>عن التطبيق</SectionLabel>
         <Card>
           <Text style={{ color: c.muted, fontSize: type.tiny, lineHeight: 22 }}>
             {`مصاريفي · إصدار ${APP_VERSION}\n`}
