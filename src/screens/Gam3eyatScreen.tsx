@@ -41,7 +41,7 @@ export function Gam3eyatScreen({ onAdd }: { onAdd: () => void }) {
   } as const;
 
   return (
-    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 120 }}>
+    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 120, paddingHorizontal: 22 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingTop: 6 }}>
         <View style={{ width: 40, height: 40, borderRadius: 999, alignItems: 'center', justifyContent: 'center', ...glass }}>
           <Ionicons name="ellipsis-horizontal" size={18} color={c.ink2} />

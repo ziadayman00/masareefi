@@ -45,7 +45,7 @@ export function TransactionsScreen({
   );
 
   return (
-    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 120 }}>
+    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 120, paddingHorizontal: 22 }}>
       {/* صف الشهر + الأفاتار */}
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingTop: 6 }}>
         <Pressable
