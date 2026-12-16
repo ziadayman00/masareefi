@@ -169,37 +169,44 @@ export function TabBar({
 
 /** تنقّل الشهر: سهمين واسم الشهر وتحتهم المدى */
 export function MonthBar({
-  label, sub, onPrev, onNext,
-}: { label: string; sub: string; onPrev: () => void; onNext: () => void }) {
-  const { c, space, type } = useTheme();
+  label, sub, onPrev, onNext, title,
+}: { label: string; sub?: string; onPrev: () => void; onNext: () => void; title?: string }) {
+  const { c, dark } = useTheme();
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: space.xs }}>
-      <Pressable
-        onPress={() => {
-          haptic.tick();
-          onPrev();
-        }}
-        accessibilityLabel="الشهر السابق"
-        hitSlop={8}
-        style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
-      >
-        <Ionicons name="chevron-forward" size={20} color={c.ink2} />
-      </Pressable>
-      <View style={{ flex: 1, alignItems: 'center' }}>
-        <Text style={{ color: c.ink, fontSize: type.body, fontWeight: '700' }}>{label}</Text>
-        <Text style={{ color: c.muted, fontSize: type.tiny, marginTop: 1 }}>{sub}</Text>
+    <View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', paddingTop: 6 }}>
+        <Pressable
+          onPress={() => {
+            haptic.tick();
+            onPrev();
+          }}
+          onLongPress={onNext}
+          accessibilityLabel="الشهر السابق"
+          style={({ pressed }) => ({
+            flexDirection: 'row', alignItems: 'center', gap: 6, height: 38, paddingHorizontal: 14,
+            borderRadius: 999,
+            backgroundColor: dark ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.72)',
+            opacity: pressed ? 0.7 : 1,
+          })}
+        >
+          <Ionicons name="chevron-down" size={15} color={c.ink2} />
+          <Text style={{ color: c.ink, fontSize: 14.5, fontWeight: '700' }}>{label}</Text>
+        </Pressable>
+        <View style={{ marginStart: 'auto' }}>
+          <View
+            style={{
+              width: 40, height: 40, borderRadius: 999, alignItems: 'center', justifyContent: 'center',
+              backgroundColor: dark ? 'rgba(255,255,255,0.08)' : '#FFFFFF',
+            }}
+          >
+            <Text style={{ color: c.ink, fontSize: 16, fontWeight: '700' }}>ز</Text>
+          </View>
+        </View>
       </View>
-      <Pressable
-        onPress={() => {
-          haptic.tick();
-          onNext();
-        }}
-        accessibilityLabel="الشهر الجاي"
-        hitSlop={8}
-        style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
-      >
-        <Ionicons name="chevron-back" size={20} color={c.ink2} />
-      </Pressable>
+      {title ? (
+        <Text style={{ color: c.ink, fontSize: 34, fontWeight: '800', marginTop: 24 }}>{title}</Text>
+      ) : null}
+      {sub ? <Text style={{ color: c.muted, fontSize: 13, marginTop: 4 }}>{sub}</Text> : null}
     </View>
   );
 }

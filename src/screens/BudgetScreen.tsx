@@ -37,7 +37,7 @@ export function BudgetScreen({
 
   return (
     <ScrollView contentContainerStyle={{ paddingHorizontal: space.xl, paddingBottom: space.xxxl }}>
-      <MonthBar label={monthLabel(period)} sub={sub} onPrev={onPrev} onNext={onNext} />
+      <MonthBar label={monthLabel(period)} title="الميزانية" sub={sub} onPrev={onPrev} onNext={onNext} />
 
       <HeroCard style={{ marginTop: space.md }}>
         {budgetTotal > 0 ? (
