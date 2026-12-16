@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { I18nManager, Linking, View } from 'react-native';
+import { I18nManager, Linking, Platform, View } from 'react-native';
 
 /* التطبيق عربي بالكامل: الاتجاه ثابت من اليمين لليسار مهما كانت لغة الجهاز */
 I18nManager.allowRTL(true);
@@ -57,7 +57,14 @@ function Shell() {
   const contentRef = useRef<React.ComponentRef<typeof View> | null>(null);
   const { state, status, clearStatus, play, showStatus } = store;
 
-  const [screen, setScreen] = useState<Screen>('home');
+  const [screen, setScreen] = useState<Screen>(() => {
+    /* للفحص البصري على الويب فقط: ?screen=tx يفتح الشاشة على طول */
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      const q = new URLSearchParams(window.location.search).get('screen');
+      if (q && ['home', 'tx', 'budget', 'goals', 'settings'].indexOf(q) >= 0) return q as Screen;
+    }
+    return 'home';
+  });
   const [period, setPeriod] = useState(() => thisPeriod(state.settings.monthStart));
 
   const [voiceOpen, setVoiceOpen] = useState(false);
@@ -80,6 +87,28 @@ function Shell() {
     const sub = Linking.addEventListener('url', (e) => open(e.url));
     return () => sub.remove();
   }, []);
+
+  /* للفحص البصري على الويب فقط: ?demo=1 يزرع عمليات واقعية عشان الشاشات تتشاف مليانة */
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    if (new URLSearchParams(window.location.search).get('demo') !== '1') return;
+    if (!store.ready || state.transactions.length) return;
+    const today = new Date();
+    const iso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-0${Math.min(9, today.getDate())}`;
+    const seed: [string, string, number, string][] = [
+      ['c-mowaslat', 'مشوار الشغل', 241000, iso],
+      ['c-akl', 'قهوة', 9600, iso],
+      ['c-akl', 'غدا بره', 186000, iso],
+      ['c-beit', 'مشتريات البيت', 124000, iso],
+      ['c-mobile', 'النت', 62000, iso],
+    ];
+    seed.forEach(([categoryId, note, amount, date]) =>
+      store.addTransaction({ type: 'expense', amount, categoryId, note, date, goalId: null }),
+    );
+    store.addTransaction({
+      type: 'income', amount: 920000, categoryId: 'c-salary', note: 'الراتب', date: iso, goalId: null,
+    });
+  }, [store.ready, state.transactions.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* لو بداية الشهر اتغيرت، الشهر المعروض يتظبط */
   useEffect(() => {

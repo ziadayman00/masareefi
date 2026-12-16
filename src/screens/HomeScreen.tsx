@@ -215,7 +215,7 @@ export function HomeScreen({
       <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 40, marginBottom: 6 }}>
         <Text style={{ color: c.ink, fontSize: 16, fontWeight: '700' }}>وين راحت الفلوس</Text>
         <Text style={{ color: c.muted, fontSize: 12.5 }}>
-          {top ? `أكبر بند ${categoryName(state, top[0])} · ${fmt(spent)}` : `المجموع ${fmt(spent)}`}
+          {top ? `أكبر بند ${categoryName(state, top[0])} · ${fmt(top[1])}` : `المجموع ${fmt(spent)}`}
         </Text>
       </View>
       {ranked.length === 0 && (
@@ -231,13 +231,11 @@ export function HomeScreen({
             style={{
               paddingTop: 14,
               paddingBottom: 10,
-              borderTopWidth: i === 0 ? 0 : 1,
-              borderTopColor: c.line,
             }}
           >
             <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
               <Text style={{ color: c.ink, fontSize: 15.5, fontWeight: '600' }}>{categoryName(state, cid)}</Text>
-              <Text style={{ color: c.muted, fontSize: 12.5, marginStart: 8 }}>{pct}%</Text>
+              <Text style={{ color: c.muted, fontSize: 12.5, marginStart: 12, marginEnd: 6 }}>{`%${pct}`}</Text>
               <Text
                 style={{
                   color: c.ink,
@@ -250,7 +248,7 @@ export function HomeScreen({
               </Text>
             </View>
             <View style={{ height: 2, backgroundColor: c.line, marginTop: 10, overflow: 'hidden' }}>
-              <View style={{ width: `${pct}%`, height: 2, backgroundColor: c.ink }} />
+              <View style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: `${pct}%`, backgroundColor: c.ink }} />
             </View>
           </View>
         );
