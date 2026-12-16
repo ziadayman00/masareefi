@@ -144,28 +144,25 @@ export function HomeScreen({
         </View>
       </View>
 
-      {/* الهيرو: أكبر بند */}
+      {/* الهيرو: مصروف الشهر، وتحته الدخل */}
       <View style={{ alignItems: 'center', marginTop: 40 }}>
-        <Text style={{ color: c.muted, fontSize: 13 }}>أكبر بند الشهر</Text>
-        <Text style={{ color: c.ink, fontSize: 26, fontWeight: '700', marginTop: 6 }}>
-          {top ? categoryName(state, top[0]) : 'مفيش مصروف'}
-        </Text>
+        <Text style={{ color: c.muted, fontSize: 13 }}>صرفت الشهر ده</Text>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, marginTop: 2 }}>
           <Text style={{ color: c.muted, fontSize: 15, fontWeight: '600' }}>{sym}</Text>
           <Text
             style={{
               color: c.ink,
-              fontSize: top ? 62 : 40,
+              fontSize: 62,
               fontWeight: '800',
               letterSpacing: -1.5,
               lineHeight: 70,
             }}
           >
-            {top ? fmt(top[1]) : '0'}
+            {fmt(t.expense)}
           </Text>
         </View>
         <Text style={{ color: c.muted, fontSize: 13, marginTop: 4 }}>
-          {top ? `${topPct}% من مصروف الشهر` : 'ابدأ بأول عملية'}
+          {`الدخل ${fmt(t.income)} ${sym}`}
         </Text>
       </View>
 
@@ -210,7 +207,9 @@ export function HomeScreen({
       {/* وين راحت الفلوس */}
       <View style={{ flexDirection: 'row', alignItems: 'baseline', marginTop: 40, marginBottom: 6 }}>
         <Text style={{ color: c.ink, fontSize: 16, fontWeight: '700' }}>وين راحت الفلوس</Text>
-        <Text style={{ color: c.muted, fontSize: 12.5, marginStart: 'auto' }}>المجموع {fmt(spent)}</Text>
+        <Text style={{ color: c.muted, fontSize: 12.5, marginStart: 'auto' }}>
+          {top ? `أكبر بند ${categoryName(state, top[0])} · ${fmt(spent)}` : `المجموع ${fmt(spent)}`}
+        </Text>
       </View>
       {ranked.slice(0, 4).map(([cid, v], i) => {
         const pct = spent > 0 ? Math.round((v / spent) * 100) : 0;

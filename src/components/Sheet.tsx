@@ -54,7 +54,16 @@ export function Sheet({
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <Animated.View style={{ transform: [{ translateY }], opacity: anim }}>
             <LiquidGlass corner={radius.xl} intensity={30} captureTarget={visible ? shot : undefined} captureKey={visible ? String(visible) : 'closed'}>
-              <View style={{ maxHeight: '92%' }}>
+              <View
+                style={{
+                  maxHeight: '92%',
+                  backgroundColor: c.page,
+                  borderTopLeftRadius: 30,
+                  borderTopRightRadius: 30,
+                  paddingTop: 6,
+                  overflow: 'hidden',
+                }}
+              >
                 <View style={{ paddingHorizontal: space.xl, paddingTop: space.md }}>
                   <View
                     style={{
