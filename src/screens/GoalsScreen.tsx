@@ -109,7 +109,7 @@ export function GoalsScreen({
         </View>
         {targetTotal > 0 ? (
           <>
-            <View style={{ height: 2, alignSelf: 'stretch', backgroundColor: c.line, marginTop: 18, overflow: 'hidden' }}>
+            <View style={{ height: 2, alignSelf: 'stretch', backgroundColor: c.track, marginTop: 18, overflow: 'hidden' }}>
               <View
                 style={{
                   position: 'absolute',
@@ -157,7 +157,7 @@ export function GoalsScreen({
             </View>
 
             {g.target ? (
-              <View style={{ height: 2, backgroundColor: c.line, marginTop: 12, overflow: 'hidden' }}>
+              <View style={{ height: 2, backgroundColor: c.track, marginTop: 12, overflow: 'hidden' }}>
                 <View
                   style={{
                     position: 'absolute',

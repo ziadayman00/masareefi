@@ -247,7 +247,7 @@ export function HomeScreen({
               </View>
               <Text style={{ color: c.ink, fontSize: 15.5, fontWeight: '700' }}>{fmt(v)}</Text>
             </View>
-            <View style={{ height: 2, backgroundColor: c.line, marginTop: 7, overflow: 'hidden' }}>
+            <View style={{ height: 2, backgroundColor: c.track, marginTop: 7, overflow: 'hidden' }}>
               <View
                 style={{
                   position: 'absolute',

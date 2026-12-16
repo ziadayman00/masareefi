@@ -133,7 +133,7 @@ export function Gam3eyatScreen({ onAdd }: { onAdd: () => void }) {
                 key={i}
                 style={{
                   flex: 1, height: 2, borderRadius: 99,
-                  backgroundColor: i < st.paidCount ? c.ink : c.line2,
+                  backgroundColor: i < st.paidCount ? c.ink : c.track,
                 }}
               />
             ))}
@@ -182,7 +182,7 @@ export function Gam3eyatScreen({ onAdd }: { onAdd: () => void }) {
               </View>
               <View style={{ flexDirection: 'row', gap: 4, marginTop: 10 }}>
                 {list[1].members.map((_, i) => (
-                  <View key={i} style={{ flex: 1, height: 2, borderRadius: 99, backgroundColor: c.line2 }} />
+                  <View key={i} style={{ flex: 1, height: 2, borderRadius: 99, backgroundColor: c.track }} />
                 ))}
               </View>
             </View>

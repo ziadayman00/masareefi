@@ -19,6 +19,8 @@ export interface Palette {
   surface2: string;
   line: string;
   line2: string;
+  /** مسار شريط التقدم: أوضح من الخط العادي، لأن 2px باهت مش بيتشاف */
+  track: string;
   ink: string;
   ink2: string;
   muted: string;
@@ -52,6 +54,7 @@ export const LIGHT: Palette = {
   surface2: '#EDF0EC',
   line: '#E2E6E1',
   line2: '#D5DAD4',
+  track: '#E2E6E1',
   ink: '#0B0D0C',
   ink2: '#3A403B',
   muted: '#8A908A',
@@ -85,6 +88,7 @@ export const DARK: Palette = {
   surface2: '#1A211C',
   line: 'rgba(255,255,255,0.10)',
   line2: 'rgba(255,255,255,0.16)',
+  track: 'rgba(255,255,255,0.36)',
   ink: '#F2F4F1',
   ink2: '#C3C9C3',
   muted: '#8E958F',
