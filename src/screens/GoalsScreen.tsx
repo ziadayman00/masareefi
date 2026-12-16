@@ -1,11 +1,16 @@
 import React from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme';
-import { Button, Card, EmptyState, HeroCard, Meter, SectionLabel } from '../ui';
 import { useStore } from '../store';
 import { arCount, curSym, fmt } from '../domain/format';
 import { goalSaved } from '../domain/selectors';
+import { haptic } from '../haptics';
 
+/**
+ * الأهداف — نفس لغة الرئيسية: مفيش كروت ولا حدود.
+ * رقم كبير فوق، وصفوف أهداف بشرطة رفيعة ونسبة.
+ */
 export function GoalsScreen({
   onAdd, onEdit, onDeposit,
 }: {
@@ -13,90 +18,199 @@ export function GoalsScreen({
   onEdit: (id: string) => void;
   onDeposit: (id: string) => void;
 }) {
-  const { c, space, type, cat } = useTheme();
+  const { c, dark } = useTheme();
   const { state } = useStore();
+  const sym = curSym(state.settings.currency);
   const goals = state.goals.filter((g) => !g.archived);
   const savedTotal = goals.reduce((s, g) => s + goalSaved(state, g.id), 0);
   const targetTotal = goals.reduce((s, g) => s + g.target, 0);
+  const pctAll = targetTotal > 0 ? Math.min(100, Math.round((savedTotal / targetTotal) * 100)) : 0;
 
   if (goals.length === 0) {
     return (
-      <ScrollView contentContainerStyle={{ paddingHorizontal: space.xl, paddingBottom: space.xxxl }}>
-        <Card style={{ marginTop: space.sm }}>
-          <EmptyState
-            icon="ellipse-outline"
-            title="مفيش هدف لسه"
-            body="حط هدف (لابتوب، سفر، احتياطي) وزوّد فيه لما تقدر. كل مبلغ بيتسجل مصروف تحويش، فبيبان في حسابات الشهر."
-            action={{ label: 'اعمل هدف', onPress: onAdd }}
-          />
-        </Card>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: 120, paddingHorizontal: 22 }}
+      >
+        <View style={{ alignItems: 'center', paddingTop: 70 }}>
+          <View
+            style={{
+              width: 64,
+              height: 64,
+              borderRadius: 999,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: dark ? 'rgba(255,255,255,0.08)' : '#FFFFFF',
+              shadowColor: '#0B1A14',
+              shadowOpacity: dark ? 0 : 0.06,
+              shadowRadius: 12,
+              shadowOffset: { width: 0, height: 5 },
+              elevation: dark ? 0 : 2,
+            }}
+          >
+            <Ionicons name="wallet-outline" size={26} color={c.ink2} />
+          </View>
+          <Text style={{ color: c.ink, fontSize: 20, fontWeight: '800', marginTop: 18 }}>مفيش هدف لسه</Text>
+          <Text
+            style={{
+              color: c.muted,
+              fontSize: 13.5,
+              textAlign: 'center',
+              lineHeight: 22,
+              marginTop: 8,
+              paddingHorizontal: 12,
+            }}
+          >
+            {'حط هدف (لابتوب، سفر، احتياطي) وزوّد فيه لما تقدر.\nكل مبلغ بيتسجل مصروف تحويش، فبيبان في حسابات الشهر.'}
+          </Text>
+        </View>
+        <Pressable
+          onPress={() => {
+            haptic.select();
+            onAdd();
+          }}
+          accessibilityRole="button"
+          style={({ pressed }) => ({
+            height: 56,
+            borderRadius: 999,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: c.accent,
+            marginTop: 34,
+            transform: [{ scale: pressed ? 0.98 : 1 }],
+          })}
+        >
+          <Text style={{ color: c.onAccent, fontSize: 17, fontWeight: '700' }}>اعمل هدف</Text>
+        </Pressable>
       </ScrollView>
     );
   }
 
   return (
-    <ScrollView contentContainerStyle={{ paddingHorizontal: space.xl, paddingBottom: space.xxxl }}>
-      <HeroCard style={{ marginTop: space.sm }}>
-        <Text style={{ color: c.heroInkDim, fontSize: type.small }}>
+    <ScrollView
+      showsVerticalScrollIndicator={false}
+      contentContainerStyle={{ paddingBottom: 120, paddingHorizontal: 22 }}
+    >
+      {/* الرقم الكبير: المحوّش في كل الأهداف */}
+      <View style={{ alignItems: 'center', marginTop: 26 }}>
+        <Text style={{ color: c.muted, fontSize: 13 }}>
           {`محوّش في ${arCount(goals.length, 'هدف واحد', 'هدفين', 'أهداف')}`}
         </Text>
-        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, marginTop: space.xs }}>
-          <Text style={{ color: c.heroInk, fontSize: 38, fontWeight: '700', writingDirection: 'ltr' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, marginTop: 2 }}>
+          <Text style={{ color: c.muted, fontSize: 15, fontWeight: '600' }}>{sym}</Text>
+          <Text style={{ color: c.ink, fontSize: 58, fontWeight: '800', letterSpacing: -1.5, lineHeight: 66 }}>
             {fmt(savedTotal)}
-          </Text>
-          <Text style={{ color: c.heroInkDim, fontSize: type.small, fontWeight: '600' }}>
-            {curSym(state.settings.currency)}
           </Text>
         </View>
         {targetTotal > 0 ? (
-          <Text style={{ color: c.heroInkDim, fontSize: type.tiny, marginTop: space.sm }}>
-            {`من ${fmt(targetTotal)} ${curSym(state.settings.currency)} مستهدفة`}
-          </Text>
+          <>
+            <View style={{ height: 2, alignSelf: 'stretch', backgroundColor: c.line, marginTop: 18, overflow: 'hidden' }}>
+              <View
+                style={{
+                  position: 'absolute',
+                  right: 0,
+                  top: 0,
+                  bottom: 0,
+                  width: `${Math.max(2, pctAll)}%`,
+                  backgroundColor: c.ink,
+                }}
+              />
+            </View>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignSelf: 'stretch', marginTop: 8 }}>
+              <Text style={{ color: c.muted, fontSize: 12.5, writingDirection: 'ltr' }}>
+                {`${fmt(savedTotal)} / ${fmt(targetTotal)}`}
+              </Text>
+              <Text style={{ color: c.ink, fontSize: 12.5, fontWeight: '700' }}>{`%${pctAll}`}</Text>
+            </View>
+          </>
         ) : null}
-      </HeroCard>
+      </View>
 
       {goals.map((g) => {
         const saved = goalSaved(state, g.id);
         const pct = g.target > 0 ? Math.min(100, Math.round((saved / g.target) * 100)) : 0;
         const done = g.target > 0 && saved >= g.target;
         return (
-          <View key={g.id} style={{ marginTop: space.xxxl }}>
-            <SectionLabel
-              end={
-                <Text style={{ color: c.muted, fontSize: type.tiny }}>
-                  {done ? 'اكتمل' : g.target ? `${pct}%` : ''}
-                </Text>
-              }
-            >
-              {g.name}
-            </SectionLabel>
-            <Card>
-              <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
-                <Text style={{ color: c.ink, fontSize: 26, fontWeight: '700', writingDirection: 'ltr' }}>
-                  {fmt(saved)}
-                </Text>
-                <Text style={{ color: c.muted, fontSize: type.tiny, fontWeight: '600' }}>
-                  {curSym(state.settings.currency)}
-                </Text>
-              </View>
-              <Text style={{ color: c.muted, fontSize: type.tiny, marginTop: space.sm }}>
-                {g.target ? `من ${fmt(g.target)} ${curSym(state.settings.currency)}` : 'من غير مبلغ محدد'}
+          <View key={g.id} style={{ paddingTop: 22 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
+              <Text numberOfLines={1} style={{ flex: 1, color: c.ink, fontSize: 16, fontWeight: '700' }}>
+                {g.name}
               </Text>
-              {g.target ? <Meter pct={pct} color={cat('c-tahweesh')} /> : null}
-              <View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.xl }}>
-                <View style={{ flex: 1 }}>
-                  <Button title="زوّد فيه" variant="primary" small block onPress={() => onDeposit(g.id)} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Button title="تعديل" small block onPress={() => onEdit(g.id)} />
-                </View>
+              <Text style={{ color: done ? c.ink : c.muted, fontSize: 12.5, fontWeight: done ? '700' : '400' }}>
+                {done ? 'اكتمل' : g.target ? `%${pct}` : ''}
+              </Text>
+            </View>
+
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', marginTop: 6 }}>
+              <Text style={{ color: c.ink, fontSize: 24, fontWeight: '800', writingDirection: 'ltr' }}>
+                {fmt(saved)}
+              </Text>
+              <Text style={{ color: c.muted, fontSize: 12, fontWeight: '600', marginStart: 6 }}>{sym}</Text>
+              <Text style={{ color: c.muted, fontSize: 12.5, marginStart: 'auto' }}>
+                {g.target ? `من ${fmt(g.target)}` : 'من غير مبلغ محدد'}
+              </Text>
+            </View>
+
+            {g.target ? (
+              <View style={{ height: 2, backgroundColor: c.line, marginTop: 12, overflow: 'hidden' }}>
+                <View
+                  style={{
+                    position: 'absolute',
+                    right: 0,
+                    top: 0,
+                    bottom: 0,
+                    width: `${Math.max(2, pct)}%`,
+                    backgroundColor: c.ink,
+                  }}
+                />
               </View>
-            </Card>
+            ) : null}
+
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 20, marginTop: 14 }}>
+              <Pressable
+                onPress={() => {
+                  haptic.select();
+                  onDeposit(g.id);
+                }}
+                accessibilityRole="button"
+                style={({ pressed }) => ({ opacity: pressed ? 0.55 : 1, flexDirection: 'row', alignItems: 'center', gap: 6 })}
+              >
+                <Ionicons name="add" size={16} color={c.ink} />
+                <Text style={{ color: c.ink, fontSize: 14, fontWeight: '700' }}>زوّد فيه</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => {
+                  haptic.tick();
+                  onEdit(g.id);
+                }}
+                accessibilityRole="button"
+                style={({ pressed }) => ({ opacity: pressed ? 0.55 : 1 })}
+              >
+                <Text style={{ color: c.muted, fontSize: 14, fontWeight: '600' }}>تعديل</Text>
+              </Pressable>
+            </View>
           </View>
         );
       })}
 
-      <Button title="هدف جديد" block onPress={onAdd} style={{ marginTop: space.xxxl }} />
+      <Pressable
+        onPress={() => {
+          haptic.select();
+          onAdd();
+        }}
+        accessibilityRole="button"
+        style={({ pressed }) => ({
+          height: 56,
+          borderRadius: 999,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: c.accent,
+          marginTop: 34,
+          transform: [{ scale: pressed ? 0.98 : 1 }],
+        })}
+      >
+        <Text style={{ color: c.onAccent, fontSize: 17, fontWeight: '700' }}>هدف جديد</Text>
+      </Pressable>
     </ScrollView>
   );
 }
