@@ -29,8 +29,10 @@
     "react-native-web": "^0.22.0"
   },
   "devDependencies": {
+    "@react-native/jest-preset": "^0.89.1",
     "@types/jest": "^30.0.0",
     "@types/react": "~19.3.0",
+    "babel-preset-expo": "^58.0.31",
     "jest": "^30.5.2",
     "jest-expo": "^58.0.16",
     "typescript": "~6.0.3"
@@ -46,12 +48,22 @@
   },
   "private": true,
   "jest": {
-    "preset": "jest-expo",
+    "testEnvironment": "node",
     "testMatch": [
       "**/__tests__/**/*.test.ts?(x)"
     ],
-    "setupFilesAfterEnv": [
-      "<rootDir>/jest.setup.js"
+    "transform": {
+      "^.+\\.(ts|tsx|js|jsx)$": [
+        "babel-jest",
+        {
+          "presets": [
+            "babel-preset-expo"
+          ]
+        }
+      ]
+    },
+    "transformIgnorePatterns": [
+      "node_modules/(?!(react-native|@react-native|expo|@expo|expo-.*)/)"
     ]
   }
 }
