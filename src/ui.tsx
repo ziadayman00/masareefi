@@ -12,11 +12,33 @@ import { useTheme } from './theme';
    الكارت بقى تلات طبقات: ظل ملوّن، سطح، ولمعة حرف علوي.
    ========================================================================== */
 
+/** خلفية الشاشة: تدرّج ناعم + توهجين (كريمي فوق يمين، منت فوق شمال) */
 export function Screen({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
-  const { c, space } = useTheme();
+  const { c, dark } = useTheme();
   return (
-    <View style={[{ flex: 1, backgroundColor: c.page, paddingHorizontal: space.xl }, style]}>
-      {children}
+    <View style={[{ flex: 1, backgroundColor: c.page }, style]}>
+      <LinearGradient
+        pointerEvents="none"
+        colors={[c.bgC, c.bgB, c.bgC]}
+        start={{ x: 0.1, y: 0 }}
+        end={{ x: 0.9, y: 1 }}
+        style={StyleSheet.absoluteFill}
+      />
+      <View
+        pointerEvents="none"
+        style={{
+          position: 'absolute', top: -140, right: -90, width: 380, height: 380, borderRadius: 999,
+          backgroundColor: c.bgA, opacity: dark ? 0.55 : 0.9,
+        }}
+      />
+      <View
+        pointerEvents="none"
+        style={{
+          position: 'absolute', top: -60, left: -120, width: 420, height: 420, borderRadius: 999,
+          backgroundColor: c.bgB, opacity: dark ? 0.9 : 0.75,
+        }}
+      />
+      <View style={{ flex: 1, paddingHorizontal: 24 }}>{children}</View>
     </View>
   );
 }
@@ -31,7 +53,10 @@ export function SectionLabel({ children, end }: { children: React.ReactNode; end
   );
 }
 
-/** كارت: ظل + سطح + لمعة على الحرف العلوي */
+/**
+ * السطح: بيطلع من الخلفية بالنور والعمق، من غير أي حدود.
+ * الفصل بين الأقسام بالمساحة والظل الخفيف، مش بخط.
+ */
 export function Card({
   children, plain, style, padded = true,
 }: {
@@ -40,58 +65,40 @@ export function Card({
   style?: StyleProp<ViewStyle>;
   padded?: boolean;
 }) {
-  const { c, space, radius, shadow } = useTheme();
+  /* مفيش كارت مقفول: قسم عايم على الخلفية، الفصل بخط شعري ومساحة */
+  const { c, space } = useTheme();
   return (
-    <View style={[shadow, { borderRadius: radius.lg, backgroundColor: c.surface }, style]}>
-      <View
-        style={{
-          backgroundColor: c.surface,
-          borderColor: c.line,
-          borderWidth: StyleSheet.hairlineWidth,
-          borderRadius: radius.lg,
-          overflow: 'hidden',
-          paddingHorizontal: plain ? space.lg : space.xl,
-          paddingVertical: plain ? space.sm : padded ? space.xl : 0,
-        }}
-      >
-        <LinearGradient
-          pointerEvents="none"
-          colors={[c.highlight, 'rgba(255,255,255,0)']}
-          style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 1 }}
-        />
-        {children}
-      </View>
+    <View
+      style={[
+        {
+          paddingVertical: padded ? space.lg : 0,
+          borderTopWidth: StyleSheet.hairlineWidth,
+          borderTopColor: c.line,
+        },
+        plain ? null : { paddingHorizontal: 0 },
+        style,
+      ]}
+    >
+      {children}
     </View>
   );
 }
 
-/** كارت الشهر: السطح الوحيد الملوّن في الشاشة */
+/** سطح كبير: مسطّح، بياخد الأطفال بس */
+export function Surface({
+  children, style,
+}: {
+  children: React.ReactNode;
+  style?: StyleProp<ViewStyle>;
+  corner?: number;
+}) {
+  const { space } = useTheme();
+  return <View style={[{ paddingVertical: space.md }, style]}>{children}</View>;
+}
+
+/** حاوية الهيرو — الشاشة بترسم المحتوى، مفيش كارت ملون */
 export function HeroCard({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
-  const { c, space, radius, shadow } = useTheme();
-  return (
-    <View style={[shadow, { borderRadius: radius.xl, backgroundColor: c.heroBottom, shadowOpacity: 0.3, shadowColor: '#04241C' }, style]}>
-      <LinearGradient
-        colors={[c.heroTop, c.heroBottom]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={{ borderRadius: radius.xl, padding: space.xl, overflow: 'hidden' }}
-      >
-        <LinearGradient
-          pointerEvents="none"
-          colors={['rgba(255,255,255,0.34)', 'rgba(255,255,255,0)']}
-          style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 1 }}
-        />
-        <View
-          pointerEvents="none"
-          style={{
-            position: 'absolute', right: -46, top: -70, width: 190, height: 190, borderRadius: 999,
-            backgroundColor: 'rgba(255,255,255,0.06)',
-          }}
-        />
-        {children}
-      </LinearGradient>
-    </View>
-  );
+  return <View style={[{ alignItems: 'center' }, style]}>{children}</View>;
 }
 
 type ButtonVariant = 'primary' | 'default' | 'quiet' | 'danger';
@@ -112,8 +119,8 @@ export function Button({
   const { c, space, radius, type } = useTheme();
   const bg = variant === 'primary' ? c.accent : variant === 'quiet' ? 'transparent' : c.surface;
   const border =
-    variant === 'primary' ? c.accent : variant === 'quiet' ? c.line2 : variant === 'danger' ? c.danger : c.line2;
-  const fg = variant === 'primary' ? c.onAccent : variant === 'danger' ? c.danger : c.ink2;
+    variant === 'primary' ? c.accent : variant === 'quiet' ? 'transparent' : variant === 'danger' ? c.danger : c.line;
+  const fg = variant === 'primary' ? c.onAccent : variant === 'danger' ? c.danger : c.ink;
 
   return (
     <Pressable
@@ -123,10 +130,10 @@ export function Button({
       disabled={disabled || loading}
       style={({ pressed }) => [
         {
-          minHeight: small ? 42 : 50,
-          paddingHorizontal: small ? space.lg : space.xl,
-          borderRadius: small ? radius.sm : radius.md,
-          borderWidth: 1,
+          minHeight: small ? 44 : 56,
+          paddingHorizontal: small ? space.lg : space.xxl,
+          borderRadius: 999,
+          borderWidth: variant === 'quiet' ? 0 : 1,
           borderColor: border,
           backgroundColor: bg,
           alignItems: 'center',
@@ -137,7 +144,7 @@ export function Button({
           transform: [{ scale: pressed ? 0.98 : 1 }],
           alignSelf: block ? 'stretch' : 'flex-start',
         },
-        variant === 'default' ? { shadowColor: '#1B3A5C', shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 1 } : null,
+        variant === 'default' ? { shadowColor: '#16333B', shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 1 } : null,
         style,
       ]}
     >
@@ -146,7 +153,7 @@ export function Button({
       ) : (
         <>
           {icon ? <Ionicons name={icon} size={18} color={fg} /> : null}
-          <Text style={{ color: fg, fontSize: small ? 14 : type.bodySm, fontWeight: '600' }}>{title}</Text>
+          <Text style={{ color: fg, fontSize: small ? 14 : 17, fontWeight: '700' }}>{title}</Text>
         </>
       )}
     </Pressable>
@@ -157,19 +164,24 @@ export function Button({
 export function CatChip({
   categoryId, icon, size = 38,
 }: { categoryId: string; icon: keyof typeof Ionicons.glyphMap; size?: number }) {
-  const { cat, catSoft, radius } = useTheme();
+  const { cat, dark } = useTheme();
   return (
     <View
       style={{
         width: size,
         height: size,
-        borderRadius: radius.md - 2,
-        backgroundColor: catSoft(categoryId),
+        borderRadius: 999,
+        backgroundColor: dark ? 'rgba(255,255,255,0.07)' : '#FFFFFF',
         alignItems: 'center',
         justifyContent: 'center',
+        shadowColor: '#0B1A14',
+        shadowOpacity: dark ? 0 : 0.10,
+        shadowRadius: 10,
+        shadowOffset: { width: 0, height: 4 },
+        elevation: dark ? 0 : 2,
       }}
     >
-      <Ionicons name={icon} size={Math.round(size * 0.48)} color={cat(categoryId)} />
+      <Ionicons name={icon} size={Math.round(size * 0.44)} color={cat(categoryId)} />
     </View>
   );
 }
@@ -192,17 +204,17 @@ export function Chip({
       accessibilityRole="button"
       accessibilityState={{ selected: !!active }}
       style={({ pressed }) => ({
-        minHeight: 42,
+        minHeight: 40,
         paddingHorizontal: space.lg,
         borderRadius: radius.pill,
         borderWidth: 1,
-        borderColor: active ? c.ink : c.line2,
-        backgroundColor: active ? c.ink : c.surface,
+        borderColor: active ? c.ink : c.line,
+        backgroundColor: active ? c.ink : 'transparent',
         justifyContent: 'center',
         opacity: pressed ? 0.85 : 1,
       })}
     >
-      <Text style={{ color: active ? c.surface : c.ink2, fontSize: type.small, fontWeight: active ? '700' : '500' }}>
+      <Text style={{ color: active ? c.onAccent : c.ink2, fontSize: type.small, fontWeight: active ? '700' : '500' }}>
         {label}
       </Text>
     </Pressable>
@@ -301,11 +313,11 @@ export function Meter({
   return (
     <View
       style={{
-        height: thin ? 6 : 8,
+        height: 2,
         borderRadius: radius.pill,
         backgroundColor: c.line,
         overflow: 'hidden',
-        marginTop: 12,
+        marginTop: 10,
       }}
     >
       <View

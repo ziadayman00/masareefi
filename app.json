@@ -15,7 +15,7 @@
       "package": "com.ziadayman00.masareefi",
       "versionCode": 1,
       "adaptiveIcon": {
-        "backgroundColor": "#0B6B58",
+        "backgroundColor": "#2C5159",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
@@ -43,7 +43,8 @@
       ],
       "expo-sharing",
       "expo-font",
-      "expo-asset"
+      "expo-asset",
+      "./plugins/withQuickRecord"
     ],
     "extra": {
       "eas": {

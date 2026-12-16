@@ -1,65 +1,67 @@
 import React from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme';
-import { Button, Card, CatChip, CatDot, EmptyState, HeroCard, Meter, SectionLabel } from '../ui';
-import { MonthBar } from '../components/Chrome';
+import { CatChip } from '../ui';
 import { useStore } from '../store';
-import { arCount, curSym, fmt, monthLabel } from '../domain/format';
-import { periodRangeLabel, thisPeriod } from '../domain/period';
+import { curSym, fmt, monthLabel } from '../domain/format';
 import { periodDays } from '../domain/periodStats';
 import { categoryIcon } from '../domain/icons';
-import { categoryName, goalSaved, spentByCategory, totals, txsOfPeriod } from '../domain/selectors';
+import { categoryName, spentByCategory, totals, txsOfPeriod } from '../domain/selectors';
 import type { TabId } from '../domain/types';
+import { haptic } from '../haptics';
 
-/** المبلغ الكبير: رقم + رمز العملة جنبه (الرمز بره النص اللاتيني) */
-function Money({
-  minor, size = 40, negative, currency, onHero,
-}: { minor: number; size?: number; negative?: boolean; currency: string; onHero?: boolean }) {
-  const { c, type } = useTheme();
-  const text = fmt(Math.abs(minor));
-  const shrink = text.length >= 14 ? 0.62 : text.length >= 10 ? 0.8 : 1;
+/**
+ * الشهر — التصميم المعتمد: مفيش كروت.
+ * الهيرو هو أكبر بند في الشهر، تحته الأرقام المساعدة، وبعدين التصنيفات
+ * كصفوف على الخلفية نفسها بخط شعري تحتها، وآخر العمليات بدواير بيضا.
+ */
+
+function Circle({
+  icon, onPress, label,
+}: { icon: keyof typeof Ionicons.glyphMap; onPress: () => void; label: string }) {
+  const { c, dark } = useTheme();
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' }}>
-      <Text
-        style={{
-          color: onHero ? c.heroInk : negative ? c.danger : c.ink,
-          fontSize: size * shrink,
-          fontWeight: '700',
-          writingDirection: 'ltr',
-        }}
-      >
-        {text}
-      </Text>
-      <Text style={{ color: onHero ? c.heroInkDim : c.muted, fontSize: type.small, fontWeight: '600' }}>
-        {currency}
-      </Text>
-    </View>
+    <Pressable
+      onPress={() => {
+        haptic.tick();
+        onPress();
+      }}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={({ pressed }) => ({
+        width: 56,
+        height: 56,
+        borderRadius: 999,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: dark ? 'rgba(255,255,255,0.07)' : '#FFFFFF',
+        shadowColor: '#0B1A14',
+        shadowOpacity: dark ? 0 : 0.10,
+        shadowRadius: 12,
+        shadowOffset: { width: 0, height: 5 },
+        elevation: dark ? 0 : 2,
+        transform: [{ scale: pressed ? 0.96 : 1 }],
+      })}
+    >
+      <Ionicons name={icon} size={22} color={c.ink} />
+    </Pressable>
   );
 }
 
-/** خانة صغيرة في البنتو */
-function BentoCell({ label, value, note }: { label: string; value: string; note?: string }) {
-  const { c, space, type } = useTheme();
+function Stat({ value, unit, label, note }: { value: string; unit?: string; label: string; note?: string }) {
+  const { c } = useTheme();
   return (
-    <Card style={{ flex: 1 }} padded={false}>
-      <View style={{ paddingVertical: space.lg, paddingHorizontal: space.lg }}>
-        <Text style={{ color: c.muted, fontSize: type.tiny }}>{label}</Text>
-        <Text
-          style={{
-            color: c.ink,
-            fontSize: 22,
-            fontWeight: '700',
-            marginTop: 2,
-            writingDirection: 'ltr',
-            textAlign: 'right',
-          }}
-        >
-          {value}
-        </Text>
-        {note ? <Text style={{ color: c.muted, fontSize: 11, marginTop: 2 }}>{note}</Text> : null}
+    <View style={{ flex: 1, alignItems: 'center', paddingHorizontal: 4 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4 }}>
+        <Text style={{ color: c.ink, fontSize: 21, fontWeight: '800', writingDirection: 'ltr' }}>{value}</Text>
+        {unit ? <Text style={{ color: c.muted, fontSize: 12, fontWeight: '600' }}>{unit}</Text> : null}
       </View>
-    </Card>
+      <Text style={{ color: c.muted, fontSize: 12, marginTop: 4, textAlign: 'center' }}>{label}</Text>
+      {note ? (
+        <Text style={{ color: c.muted, fontSize: 11.5, marginTop: 1, textAlign: 'center', opacity: 0.85 }}>{note}</Text>
+      ) : null}
+    </View>
   );
 }
 
@@ -73,335 +75,222 @@ export function HomeScreen({
   onVoice: () => void;
   onAddManual: () => void;
 }) {
-  const { c, space, type, cat } = useTheme();
+  const { c, dark } = useTheme();
   const { state } = useStore();
   const list = txsOfPeriod(state, period);
   const t = totals(list);
   const byCat = spentByCategory(state, period);
-  const isThis = period === thisPeriod(state.settings.monthStart);
-  const sub = state.settings.monthStart > 1
-    ? `${isThis ? 'الشهر الحالي · ' : ''}${periodRangeLabel(period, state.settings.monthStart)}`
-    : isThis
-      ? 'الشهر الحالي'
-      : 'شهر سابق';
-
-  /* ---------- أول مرة ---------- */
-  if (state.transactions.length === 0) {
-    return (
-      <ScrollView contentContainerStyle={{ paddingHorizontal: space.xl, paddingBottom: space.xxxl }}>
-        <Card style={{ marginTop: space.sm }}>
-          <EmptyState
-            icon="mic-outline"
-            title="ابدأ بصوتك"
-            body="دوس المايك وقول «مية وعشرين مواصلات». بيتسجل في ثانية، وتقدر تعدّل أي حاجة قبل الحفظ."
-            action={{ label: 'سجّل بالصوت', onPress: onVoice }}
-            secondary={{ label: 'أو أدخلها بالكتابة', onPress: onAddManual }}
-          />
-        </Card>
-
-        <View style={{ marginTop: space.xxxl }}>
-          <SectionLabel>إزاي بيشتغل</SectionLabel>
-          <Card>
-            {[
-              'دوس المايك وقول المبلغ والتصنيف في نفس الجملة.',
-              'راجع الكارت اللي بيطلع، وعدّل أي حاجة سمعها غلط.',
-              'دوس «سجّل». الشهر بيتحسب لوحده.',
-            ].map((line, i) => (
-              <View key={line} style={{ flexDirection: 'row', gap: space.md, marginBottom: i === 2 ? 0 : space.lg }}>
-                <View
-                  style={{
-                    width: 26,
-                    height: 26,
-                    borderRadius: 999,
-                    borderWidth: 1,
-                    borderColor: c.line,
-                    backgroundColor: c.surface2,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <Text style={{ color: c.ink2, fontSize: 12, fontWeight: '700' }}>{i + 1}</Text>
-                </View>
-                <Text style={{ flex: 1, color: c.ink2, fontSize: type.small, lineHeight: 24 }}>{line}</Text>
-              </View>
-            ))}
-          </Card>
-        </View>
-        <Text style={{ color: c.muted, fontSize: type.tiny, textAlign: 'center', marginTop: space.xxl }}>
-          بياناتك على جهازك بس. من «الإعدادات» تصدّر نسخة أو تستوردها.
-        </Text>
-      </ScrollView>
-    );
-  }
-
-  const budgets = state.budgets[period] ?? {};
-  const budgetCats = Object.keys(budgets).filter(
-    (cid) => budgets[cid] > 0 && state.categories.some((x) => x.id === cid && !x.archived),
-  );
-  const budgetTotal = budgetCats.reduce((s, cid) => s + budgets[cid], 0);
-  const spentBudgeted = budgetCats.reduce((s, cid) => s + (byCat[cid] ?? 0), 0);
-  const left = budgetTotal - spentBudgeted;
-  const over = left < 0;
-  const pct = budgetTotal ? Math.min(100, Math.round((spentBudgeted / budgetTotal) * 100)) : 0;
-  const unbudgeted = t.expense - spentBudgeted;
-
-  const cats = Object.keys(byCat)
-    .map((id) => ({ id, amount: byCat[id] }))
-    .sort((a, b) => b.amount - a.amount);
-  const top = cats[0];
-  const shown = cats.slice(0, 4);
-  const rest = cats.slice(4).reduce((s, x) => s + x.amount, 0);
-
-  const goals = state.goals.filter((g) => !g.archived);
-  const savedTotal = goals.reduce((s, g) => s + goalSaved(state, g.id), 0);
-  const targetTotal = goals.reduce((s, g) => s + g.target, 0);
-  const goalPct = targetTotal ? Math.min(100, Math.round((savedTotal / targetTotal) * 100)) : 0;
-
   const days = periodDays(period, state.settings.monthStart);
+  const sym = curSym(state.settings.currency);
+
+  const ranked = Object.entries(byCat)
+    .filter(([, v]) => v > 0)
+    .sort((a, b) => b[1] - a[1]);
+  const spent = ranked.reduce((s, [, v]) => s + v, 0);
+  const top = ranked[0];
+  const topPct = spent > 0 && top ? Math.round((top[1] / spent) * 100) : 0;
   const avg = days.elapsed > 0 ? Math.round(t.expense / days.elapsed) : 0;
-  const cur = curSym(state.settings.currency);
+  const left = t.income - t.expense;
+  const recent = list.slice(0, 2);
 
   return (
-    <ScrollView contentContainerStyle={{ paddingHorizontal: space.xl, paddingBottom: space.xxxl }}>
-      <MonthBar label={monthLabel(period)} sub={sub} onPrev={onPrev} onNext={onNext} />
-
-      {/* الكارت البطل: السطح الوحيد الملوّن في الشاشة */}
-      <HeroCard style={{ marginTop: space.md }}>
-        <Text style={{ color: c.heroInkDim, fontSize: type.small }}>
-          {t.net >= 0 ? 'فاضل من الشهر' : 'صرفت أكتر من اللي دخل'}
-        </Text>
-        <View style={{ marginTop: space.xs }}>
-          <Money minor={t.net} negative={t.net < 0} currency={cur} onHero size={38} />
-        </View>
-
-        <View style={{ flexDirection: 'row', marginTop: space.xl, gap: space.lg }}>
-          <View style={{ flex: 1 }}>
-            <Text style={{ color: c.heroInkDim, fontSize: 11 }}>داخل</Text>
-            <Text style={{ color: c.heroInk, fontSize: 17, fontWeight: '700', writingDirection: 'ltr', textAlign: 'right' }}>
-              {fmt(t.income)}
-            </Text>
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={{ color: c.heroInkDim, fontSize: 11 }}>خارج</Text>
-            <Text style={{ color: c.heroInk, fontSize: 17, fontWeight: '700', writingDirection: 'ltr', textAlign: 'right' }}>
-              {fmt(t.expense)}
-            </Text>
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={{ color: c.heroInkDim, fontSize: 11 }}>الميزانية</Text>
-            <Text style={{ color: c.heroInk, fontSize: 17, fontWeight: '700', writingDirection: 'ltr', textAlign: 'right' }}>
-              {budgetTotal > 0 ? fmt(Math.abs(left)) : '—'}
-            </Text>
-          </View>
-        </View>
-      </HeroCard>
-
-      {/* البنتو: خانة كبيرة وخانتين صغيرين، مش خلايا متساوية */}
-      {top ? (
-        <View style={{ flexDirection: 'row', gap: space.md, marginTop: space.md }}>
-          <Card style={{ flex: 1.05 }} padded={false}>
-            <View style={{ padding: space.lg }}>
-              <Text style={{ color: c.muted, fontSize: type.tiny }}>أكبر بند</Text>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: space.sm }}>
-                <CatChip categoryId={top.id} icon={categoryIcon(top.id)} size={32} />
-                <Text numberOfLines={1} style={{ flex: 1, color: c.ink, fontSize: type.bodySm, fontWeight: '700' }}>
-                  {categoryName(state, top.id)}
-                </Text>
-              </View>
-              <Text style={{ color: c.ink, fontSize: 24, fontWeight: '700', marginTop: space.sm, writingDirection: 'ltr', textAlign: 'right' }}>
-                {fmt(top.amount)}
-              </Text>
-              <Meter pct={Math.round((top.amount / (t.expense || 1)) * 100)} color={cat(top.id)} thin />
-              <Text style={{ color: c.muted, fontSize: 11, marginTop: space.sm }}>
-                {Math.round((top.amount / (t.expense || 1)) * 100)}% من مصروف الشهر
-              </Text>
-            </View>
-          </Card>
-
-          <View style={{ flex: 1, gap: space.md }}>
-            <BentoCell
-              label="باقي أيام"
-              value={days.left === 0 ? 'آخر يوم' : `${days.left}`}
-              note={`من ${days.total} يوم`}
-            />
-            <BentoCell
-              label="متوسط اليوم"
-              value={fmt(avg)}
-              note={`${cur} في اليوم`}
-            />
-          </View>
-        </View>
-      ) : null}
-
-      <View style={{ marginTop: space.xxxl }}>
-        <SectionLabel
-          end={
-            budgetTotal > 0 ? (
-              <Text style={{ color: c.muted, fontSize: type.tiny, writingDirection: 'ltr' }}>
-                {`${fmt(spentBudgeted)} / ${fmt(budgetTotal)}`}
-              </Text>
-            ) : undefined
-          }
+    <ScrollView
+      showsVerticalScrollIndicator={false}
+      contentContainerStyle={{ paddingBottom: 120 }}
+    >
+      {/* صف الشهر + الأفاتار */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', paddingTop: 6 }}>
+        <Pressable
+          onPress={() => {
+            haptic.tick();
+            onPrev();
+          }}
+          onLongPress={onNext}
+          accessibilityLabel="الشهر السابق"
+          style={({ pressed }) => ({
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 6,
+            height: 38,
+            paddingHorizontal: 14,
+            borderRadius: 999,
+            backgroundColor: dark ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.72)',
+            opacity: pressed ? 0.7 : 1,
+          })}
         >
-          الميزانية
-        </SectionLabel>
-        {budgetTotal > 0 ? (
-          <Card>
-            <Meter pct={pct} over={over} />
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: space.sm }}>
-              <Text style={{ color: c.ink2, fontSize: type.tiny }}>
-                {over ? `زيادة ${fmt(-left)} ${cur}` : `فاضل ${fmt(left)} ${cur}`}
-              </Text>
-              <Text style={{ color: c.muted, fontSize: type.tiny }}>{pct}%</Text>
-            </View>
-            {over ? (
-              <View style={{ marginTop: space.lg }}>
-                <Text style={{ color: c.danger, fontSize: type.tiny, lineHeight: 20 }}>
-                  صرفت أكتر من ميزانية الشهر بـ {fmt(-left)} {cur}. تقدر تظبط السقوف أو تكمّل وتشوف الشهر الجاي.
-                </Text>
-              </View>
-            ) : null}
-            {unbudgeted > 0 ? (
-              <Text style={{ color: c.muted, fontSize: type.tiny, marginTop: space.sm, lineHeight: 20 }}>
-                فيه {fmt(unbudgeted)} {cur} في تصنيفات من غير ميزانية، مش محسوبين فوق.
-              </Text>
-            ) : null}
-            <Button
-              title="تعديل الميزانية"
-              variant="quiet"
-              small
-              block
-              onPress={() => goTo('budget')}
-              style={{ marginTop: space.lg }}
-            />
-          </Card>
-        ) : (
-          <Card>
-            <Text style={{ color: c.muted, fontSize: type.tiny, lineHeight: 22, marginBottom: space.lg }}>
-              لسه مفيش سقف للشهر ده. حدد سقف لكل تصنيف وتشوف فاضل منه إيه أول بأول.
-            </Text>
-            <Button title="حدد ميزانية الشهر" variant="quiet" small block onPress={() => goTo('budget')} />
-          </Card>
-        )}
+          <Ionicons name="chevron-down" size={15} color={c.ink2} />
+          <Text style={{ color: c.ink, fontSize: 14.5, fontWeight: '700' }}>{monthLabel(period)}</Text>
+        </Pressable>
+        <View style={{ marginStart: 'auto' }}>
+          <View
+            style={{
+              width: 40,
+              height: 40,
+              borderRadius: 999,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: dark ? 'rgba(255,255,255,0.08)' : '#FFFFFF',
+              shadowColor: '#0B1A14',
+              shadowOpacity: dark ? 0 : 0.08,
+              shadowRadius: 10,
+              shadowOffset: { width: 0, height: 4 },
+              elevation: dark ? 0 : 2,
+            }}
+          >
+            <Text style={{ color: c.ink, fontSize: 16, fontWeight: '700' }}>ز</Text>
+          </View>
+        </View>
       </View>
 
-      {shown.length > 0 ? (
-        <View style={{ marginTop: space.xxxl }}>
-          <SectionLabel>وين راحت الفلوس</SectionLabel>
-          <Card plain>
-            {shown.map((item, i) => {
-              const p = Math.round((item.amount / (t.expense || 1)) * 100);
-              return (
-                <View
-                  key={item.id}
-                  style={{
-                    paddingVertical: space.md,
-                    borderTopWidth: i === 0 ? 0 : 1,
-                    borderTopColor: c.line,
-                  }}
-                >
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-                    <CatDot categoryId={item.id} />
-                    <Text numberOfLines={1} style={{ flex: 1, color: c.ink, fontSize: type.bodySm, fontWeight: '600' }}>
-                      {categoryName(state, item.id)}
-                    </Text>
-                    <Text style={{ color: c.ink, fontSize: 14.5, fontWeight: '600', writingDirection: 'ltr' }}>
-                      {fmt(item.amount)}
-                    </Text>
-                    <Text style={{ color: c.muted, fontSize: type.tiny, width: 34, textAlign: 'left' }}>{p}%</Text>
-                  </View>
-                  <View style={{ height: 6, borderRadius: 999, backgroundColor: c.line, marginTop: space.sm, overflow: 'hidden' }}>
-                    <View
-                      style={{
-                        width: `${Math.max(2, Math.min(100, p))}%`,
-                        height: '100%',
-                        backgroundColor: cat(item.id),
-                      }}
-                    />
-                  </View>
-                </View>
-              );
-            })}
-            {rest > 0 ? (
-              <View style={{ flexDirection: 'row', paddingVertical: space.md, borderTopWidth: 1, borderTopColor: c.line }}>
-                <Text style={{ flex: 1, color: c.muted, fontSize: type.bodySm }}>تصنيفات تانية</Text>
-                <Text style={{ color: c.ink, fontSize: 14.5, fontWeight: '600', writingDirection: 'ltr' }}>{fmt(rest)}</Text>
-              </View>
-            ) : null}
-          </Card>
-        </View>
-      ) : null}
-
-      {goals.length > 0 ? (
-        <View style={{ marginTop: space.xxxl }}>
-          <SectionLabel
-            end={
-              <Text style={{ color: c.muted, fontSize: type.tiny, writingDirection: 'ltr' }}>
-                {`${fmt(savedTotal)} / ${fmt(targetTotal)}`}
-              </Text>
-            }
+      {/* الهيرو: أكبر بند */}
+      <View style={{ alignItems: 'center', marginTop: 40 }}>
+        <Text style={{ color: c.muted, fontSize: 13 }}>أكبر بند الشهر</Text>
+        <Text style={{ color: c.ink, fontSize: 26, fontWeight: '700', marginTop: 6 }}>
+          {top ? categoryName(state, top[0]) : 'مفيش مصروف'}
+        </Text>
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, marginTop: 2 }}>
+          <Text style={{ color: c.muted, fontSize: 15, fontWeight: '600' }}>{sym}</Text>
+          <Text
+            style={{
+              color: c.ink,
+              fontSize: top ? 62 : 40,
+              fontWeight: '800',
+              letterSpacing: -1.5,
+              writingDirection: 'ltr',
+              lineHeight: 70,
+            }}
           >
-            التحويش
-          </SectionLabel>
-          <Card>
-            <Meter pct={goalPct} />
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: space.sm }}>
-              <Text style={{ color: c.ink2, fontSize: type.tiny }}>
-                {arCount(goals.length, 'هدف واحد', 'هدفين', 'أهداف')}
-              </Text>
-              <Text style={{ color: c.muted, fontSize: type.tiny }}>{goalPct}%</Text>
-            </View>
-            <Button title="افتح التحويش" variant="quiet" small block onPress={() => goTo('goals')} style={{ marginTop: space.lg }} />
-          </Card>
+            {top ? fmt(top[1]) : '0'}
+          </Text>
         </View>
-      ) : null}
+        <Text style={{ color: c.muted, fontSize: 13, marginTop: 4 }}>
+          {top ? `${topPct}% من مصروف الشهر` : 'ابدأ بأول عملية'}
+        </Text>
+      </View>
 
-      {list.length > 0 ? (
-        <View style={{ marginTop: space.xxxl }}>
-          <SectionLabel>آخر العمليات</SectionLabel>
-          <Card plain>
-            {list.slice(0, 3).map((tx, i) => (
-              <View
-                key={tx.id}
+      {/* الأزرار */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 28 }}>
+        <Circle icon="bar-chart-outline" label="الميزانية" onPress={() => goTo('budget')} />
+        <Circle icon="ellipse-outline" label="التحويش" onPress={() => goTo('goals')} />
+        <Circle icon="mic-outline" label="سجّل بالصوت" onPress={onVoice} />
+        <Pressable
+          onPress={() => {
+            haptic.select();
+            onAddManual();
+          }}
+          accessibilityRole="button"
+          accessibilityLabel="سجّل مصروف"
+          style={({ pressed }) => ({
+            flex: 1,
+            height: 56,
+            borderRadius: 999,
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 10,
+            backgroundColor: c.accent,
+            transform: [{ scale: pressed ? 0.98 : 1 }],
+          })}
+        >
+          <Text style={{ color: c.onAccent, fontSize: 17, fontWeight: '700' }}>سجّل مصروف</Text>
+          <Ionicons name="add" size={20} color={c.onAccent} />
+        </Pressable>
+      </View>
+
+      {/* الأرقام المساعدة */}
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', marginTop: 30 }}>
+        <Stat value={fmt(Math.max(0, left))} label="فاضل من الشهر" note={`من ${fmt(t.income)}`} />
+        <View style={{ width: 1, alignSelf: 'stretch', backgroundColor: c.line }} />
+        <Stat value={days.left === 0 ? 'آخر يوم' : `${days.left}`} label="باقي أيام" note={`من ${days.total}`} />
+        <View style={{ width: 1, alignSelf: 'stretch', backgroundColor: c.line }} />
+        <Stat value={fmt(avg)} unit={sym} label="متوسط اليوم" />
+      </View>
+
+      {/* وين راحت الفلوس */}
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', marginTop: 40, marginBottom: 6 }}>
+        <Text style={{ color: c.ink, fontSize: 16, fontWeight: '700' }}>وين راحت الفلوس</Text>
+        <Text style={{ color: c.muted, fontSize: 12.5, marginStart: 'auto' }}>المجموع {fmt(spent)}</Text>
+      </View>
+      {ranked.slice(0, 4).map(([cid, v], i) => {
+        const pct = spent > 0 ? Math.round((v / spent) * 100) : 0;
+        return (
+          <View
+            key={cid}
+            style={{
+              paddingTop: 14,
+              paddingBottom: 10,
+              borderTopWidth: i === 0 ? 0 : 1,
+              borderTopColor: c.line,
+            }}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
+              <Text style={{ color: c.ink, fontSize: 15.5, fontWeight: '600' }}>{categoryName(state, cid)}</Text>
+              <Text style={{ color: c.muted, fontSize: 12.5, marginStart: 8 }}>{pct}%</Text>
+              <Text
                 style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: space.md,
-                  minHeight: 64,
-                  borderTopWidth: i === 0 ? 0 : 1,
-                  borderTopColor: c.line,
+                  color: c.ink,
+                  fontSize: 15.5,
+                  fontWeight: '700',
+                  marginStart: 'auto',
+                  writingDirection: 'ltr',
                 }}
               >
-                <CatChip categoryId={tx.categoryId} icon={categoryIcon(tx.categoryId)} size={34} />
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <CatDot categoryId={tx.categoryId} size={7} />
-                    <Text numberOfLines={1} style={{ color: c.ink, fontSize: type.bodySm, fontWeight: '600' }}>
-                      {categoryName(state, tx.categoryId)}
-                    </Text>
-                  </View>
-                  {tx.note ? (
-                    <Text numberOfLines={1} style={{ color: c.muted, fontSize: type.tiny, marginTop: 2 }}>
-                      {tx.note}
-                    </Text>
-                  ) : null}
-                </View>
-                <Text
-                  style={{
-                    color: tx.type === 'income' ? c.accent : c.ink,
-                    fontSize: type.bodySm,
-                    fontWeight: '700',
-                    writingDirection: 'ltr',
-                  }}
-                >
-                  {tx.type === 'income' ? '+' : '−'}{fmt(tx.amount)}
-                </Text>
-              </View>
-            ))}
-          </Card>
-          <Button title="كل العمليات" variant="quiet" block onPress={() => goTo('tx')} style={{ marginTop: space.sm }} />
-        </View>
-      ) : null}
+                {fmt(v)}
+              </Text>
+            </View>
+            <View style={{ height: 2, backgroundColor: c.line, marginTop: 10, overflow: 'hidden' }}>
+              <View style={{ width: `${pct}%`, height: 2, backgroundColor: c.ink }} />
+            </View>
+          </View>
+        );
+      })}
+
+      {/* آخر العمليات */}
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', marginTop: 34, marginBottom: 4 }}>
+        <Text style={{ color: c.ink, fontSize: 16, fontWeight: '700' }}>آخر العمليات</Text>
+        <Pressable onPress={() => goTo('tx')} style={{ marginStart: 'auto' }} accessibilityRole="button">
+          <Text style={{ color: c.muted, fontSize: 12.5 }}>كل العمليات</Text>
+        </Pressable>
+      </View>
+      {recent.length === 0 ? (
+        <Text style={{ color: c.muted, fontSize: 13.5, paddingVertical: 18 }}>
+          مفيش عمليات في الشهر ده لسه.
+        </Text>
+      ) : (
+        recent.map((tx, i) => (
+          <View
+            key={tx.id}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 12,
+              paddingVertical: 14,
+              borderTopWidth: i === 0 ? 0 : 1,
+              borderTopColor: c.line,
+            }}
+          >
+            <CatChip categoryId={tx.categoryId} icon={categoryIcon(tx.categoryId)} size={46} />
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text numberOfLines={1} style={{ color: c.ink, fontSize: 15.5, fontWeight: '600' }}>
+                {tx.note || categoryName(state, tx.categoryId)}
+              </Text>
+              <Text numberOfLines={1} style={{ color: c.muted, fontSize: 12, marginTop: 3 }}>
+                {`${categoryName(state, tx.categoryId)} · ${tx.date.slice(8, 10)}/${tx.date.slice(5, 7)}`}
+              </Text>
+            </View>
+            <Text
+              style={{
+                color: c.ink,
+                fontSize: 16,
+                fontWeight: '700',
+                writingDirection: 'ltr',
+              }}
+            >
+              {tx.type === 'income' ? '+' : '−'}{fmt(tx.amount)}
+            </Text>
+          </View>
+        ))
+      )}
     </ScrollView>
   );
 }

@@ -135,7 +135,7 @@ export function TabBar({
                 borderRadius: radius.pill,
                 marginHorizontal: space.xs,
                 transform: [{ scale: pressed ? 0.93 : 1 }],
-                shadowColor: '#04241C',
+                shadowColor: '#0E232A',
                 shadowOpacity: 0.35,
                 shadowRadius: 10,
                 shadowOffset: { width: 0, height: 5 },

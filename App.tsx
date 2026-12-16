@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { View } from 'react-native';
+import { Linking, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { ThemeProvider, useTheme } from './src/theme';
 import { StoreProvider, useStore } from './src/store';
@@ -66,6 +66,16 @@ function Shell() {
     kind: 'expense',
   });
   const [wipeOpen, setWipeOpen] = useState(false);
+
+  /* من بره التطبيق: تايل أو ودجت أو اختصار -> شاشة الاستماع على طول */
+  useEffect(() => {
+    const open = (url: string | null | undefined) => {
+      if (url && url.indexOf('voice') >= 0) setVoiceOpen(true);
+    };
+    Linking.getInitialURL().then(open).catch(() => undefined);
+    const sub = Linking.addEventListener('url', (e) => open(e.url));
+    return () => sub.remove();
+  }, []);
 
   /* لو بداية الشهر اتغيرت، الشهر المعروض يتظبط */
   useEffect(() => {

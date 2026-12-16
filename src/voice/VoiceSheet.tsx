@@ -136,7 +136,7 @@ export function VoiceSheet({
             {isFix ? 'قول التصحيح' : 'بسمعك…'}
           </Text>
           <Text style={{ color: c.muted, fontSize: type.tiny, textAlign: 'center', marginTop: 4, marginBottom: space.lg }}>
-            {isFix ? 'مثلاً «لأ خمسين» أو «خمسين أكل»' : 'مية وعشرين مواصلات · خمسين أكل'}
+            {isFix ? 'قول التصحيح' : 'قول المبلغ والتصنيف'}
           </Text>
 
           <Wave level={speech.level} active={speech.state === 'listening'} height={72} />
@@ -199,7 +199,7 @@ export function VoiceSheet({
             <Input
               value={text}
               onChangeText={setText}
-              placeholder="مية وعشرين مواصلات"
+              placeholder="المبلغ"
               autoFocus
               onSubmitEditing={() => text.trim() && goConfirm(text.trim())}
             />
