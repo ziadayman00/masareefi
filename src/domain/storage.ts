@@ -48,6 +48,7 @@ export function normalizeState(raw: unknown): AppState | null {
     transactions: [],
     budgets: {},
     goals: [],
+    jameyas: [],
     theme: r.theme === 'light' || r.theme === 'dark' ? (r.theme as ThemePref) : 'auto',
     settings: normalizeSettings(r.settings),
     lastExportAt: typeof r.lastExportAt === 'string' ? r.lastExportAt : null,

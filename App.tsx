@@ -9,7 +9,7 @@ import { ConfirmSheet } from './src/components/Sheet';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { TransactionsScreen } from './src/screens/TransactionsScreen';
 import { BudgetScreen } from './src/screens/BudgetScreen';
-import { GoalsScreen } from './src/screens/GoalsScreen';
+import { SavingsTab } from './src/screens/SavingsTab';
 import { SettingsScreen } from './src/screens/SettingsScreen';
 import { VoiceSheet } from './src/voice/VoiceSheet';
 import { CategoryForm, DepositForm, GoalForm, TransactionForm } from './src/sheets/forms';
@@ -156,7 +156,7 @@ function Shell() {
         );
       case 'goals':
         return (
-          <GoalsScreen
+          <SavingsTab
             onAdd={() => setGoalForm({ open: true })}
             onEdit={(id) => setGoalForm({ open: true, id })}
             onDeposit={(id) => setDeposit({ open: true, id })}

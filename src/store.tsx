@@ -7,7 +7,7 @@ import type { Cue } from './audio';
 import { defaultState, newId } from './domain/defaults';
 import { loadState, saveState } from './domain/storage';
 import type {
-  AppState, Category, Goal, Settings, ThemePref, Transaction, TxType,
+  AppState, Category, Goal, Jameya, Settings, ThemePref, Transaction, TxType,
 } from './domain/types';
 
 /**
@@ -31,6 +31,9 @@ interface Store {
 
   setTheme: (pref: ThemePref) => void;
   updateSettings: (patch: Partial<Settings>) => void;
+
+  addJameya: (j: Omit<Jameya, 'id' | 'createdAt'>) => void;
+  removeJameya: (id: string) => void;
 
   addTransaction: (tx: NewTx) => Transaction;
   updateTransaction: (id: string, patch: Partial<NewTx>) => void;
@@ -208,6 +211,18 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     update((prev) => ({ ...prev, goals: prev.goals.filter((g) => g.id !== id) }));
   }, [update]);
 
+  /* ---------- الجمعيات ---------- */
+  const addJameya = useCallback((j: Omit<Jameya, 'id' | 'createdAt'>) => {
+    update((prev) => ({
+      ...prev,
+      jameyas: [...(prev.jameyas ?? []), { ...j, id: newId(), createdAt: new Date().toISOString() }],
+    }));
+  }, [update]);
+
+  const removeJameya = useCallback((id: string) => {
+    update((prev) => ({ ...prev, jameyas: (prev.jameyas ?? []).filter((x) => x.id !== id) }));
+  }, [update]);
+
   /* ---------- التصنيفات ---------- */
   const addCategory = useCallback((name: string, kind: TxType): boolean => {
     const trimmed = name.trim();
@@ -273,6 +288,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     state, ready, storageOk, warning, status,
     showStatus, clearStatus, play,
     setTheme, updateSettings,
+    addJameya, removeJameya,
     addTransaction, updateTransaction, removeTransaction,
     setBudget, copyBudget,
     addGoal, updateGoal, removeGoal,

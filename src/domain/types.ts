@@ -59,9 +59,21 @@ export interface AppState {
   transactions: Transaction[];
   budgets: Budgets;
   goals: Goal[];
+  jameyas: Jameya[];
   theme: ThemePref;
   settings: Settings;
   lastExportAt: string | null;
+}
+
+/** جمعية دوّارة: أعضاء بالترتيب، قسط شهري، وأول شهر. */
+export interface Jameya {
+  id: string;
+  name: string;
+  members: string[];
+  installment: number;
+  startMonth: string;
+  myIndex: number;
+  createdAt: string;
 }
 
 export type TabId = 'home' | 'tx' | 'budget' | 'goals';

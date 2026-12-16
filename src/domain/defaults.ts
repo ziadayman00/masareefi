@@ -51,6 +51,7 @@ export function defaultState(now: string = new Date().toISOString()): AppState {
     transactions: [],
     budgets: {},
     goals: [],
+    jameyas: [],
     theme: 'auto',
     settings: { ...DEFAULT_SETTINGS },
     lastExportAt: null,
