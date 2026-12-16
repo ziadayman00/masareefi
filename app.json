@@ -7,7 +7,7 @@
     "icon": "./assets/icon.png",
     "scheme": "masareefi",
     "userInterfaceStyle": "automatic",
-    "backgroundColor": "#F4F5F7",
+    "backgroundColor": "#E3E9EF",
     "assetBundlePatterns": [
       "**/*"
     ],
@@ -15,7 +15,7 @@
       "package": "com.ziadayman00.masareefi",
       "versionCode": 1,
       "adaptiveIcon": {
-        "backgroundColor": "#0F1419",
+        "backgroundColor": "#0B6B58",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
