@@ -43,17 +43,17 @@ export function Gam3eyatScreen({ onAdd }: { onAdd: () => void }) {
   return (
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 120, paddingHorizontal: 22 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingTop: 6 }}>
-        <View style={{ width: 40, height: 40, borderRadius: 999, alignItems: 'center', justifyContent: 'center', ...glass }}>
-          <Ionicons name="ellipsis-horizontal" size={18} color={c.ink2} />
+        <View
+          style={{
+            width: 40, height: 40, borderRadius: 999, alignItems: 'center', justifyContent: 'center',
+            backgroundColor: dark ? 'rgba(255,255,255,0.08)' : '#FFFFFF',
+          }}
+        >
+          <Text style={{ color: c.ink, fontSize: 16, fontWeight: '700' }}>ز</Text>
         </View>
         <View style={{ marginStart: 'auto' }}>
-          <View
-            style={{
-              width: 40, height: 40, borderRadius: 999, alignItems: 'center', justifyContent: 'center',
-              backgroundColor: dark ? 'rgba(255,255,255,0.08)' : '#FFFFFF',
-            }}
-          >
-            <Text style={{ color: c.ink, fontSize: 16, fontWeight: '700' }}>ز</Text>
+          <View style={{ width: 40, height: 40, borderRadius: 999, alignItems: 'center', justifyContent: 'center', ...glass }}>
+            <Ionicons name="ellipsis-horizontal" size={18} color={c.ink2} />
           </View>
         </View>
       </View>
