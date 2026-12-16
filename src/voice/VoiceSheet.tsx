@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Sheet } from '../components/Sheet';
 import { DateStepper } from '../components/Chrome';
@@ -89,8 +90,13 @@ export function VoiceSheet({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible]);
 
+  // للفحص البصري على الويب فقط: forceListen=1 يخلينا على شاشة الاستماع
+  const forceListen = Platform.OS === 'web' && typeof window !== 'undefined'
+    && new URLSearchParams(window.location.search).get('forceListen') === '1';
+
   // أي خطأ من التعرف بينقلنا للكتابة على طول
   useEffect(() => {
+    if (forceListen) return;
     if (speech.error && mode === 'listening') {
       setMode('text');
       setError(speech.error);
@@ -223,21 +229,6 @@ export function VoiceSheet({
             </Text>
           </View>
 
-          <View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.xl }}>
-            <View style={{ flex: 1 }}>
-              <Button title={isFix ? 'خلاص' : 'اقفل وسجّل'} variant="primary" block onPress={() => speech.stop()} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Button
-                title="إلغاء"
-                block
-                onPress={() => {
-                  speech.abort();
-                  setMode(isFix ? 'confirm' : 'text');
-                }}
-              />
-            </View>
-          </View>
         </View>
       );
     }
@@ -450,13 +441,68 @@ export function VoiceSheet({
     );
   };
 
+  const close = () => {
+    speech.abort();
+    onClose();
+  };
+
+  /* شاشة الاستماع كاملة زي الموك: مش شيت */
+  if (mode === 'listening' || mode === 'correct') {
+    return (
+      <Modal visible={visible} animationType="fade" onRequestClose={close} statusBarTranslucent>
+        <View style={{ flex: 1, backgroundColor: c.page, paddingHorizontal: space.xl }}>
+          <SafeAreaView style={{ flex: 1 }} edges={['top', 'bottom']}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', height: 52, marginTop: 4 }}>
+              <Text style={{ color: c.ink, fontSize: 15, fontWeight: '700' }}>
+                سجّل مصروف
+              </Text>
+              <View style={{ position: 'absolute', right: 0 }}>
+                <Pressable
+                  onPress={close}
+                  accessibilityLabel="إغلاق"
+                  style={{
+                    width: 40, height: 40, borderRadius: 999, alignItems: 'center', justifyContent: 'center',
+                    backgroundColor: dark ? 'rgba(255,255,255,0.08)' : '#FFFFFF',
+                    shadowColor: '#0B1A14', shadowOpacity: dark ? 0 : 0.08, shadowRadius: 10,
+                    shadowOffset: { width: 0, height: 4 }, elevation: dark ? 0 : 2,
+                  }}
+                >
+                  <Ionicons name="close" size={18} color={c.ink} />
+                </Pressable>
+              </View>
+            </View>
+            <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }} showsVerticalScrollIndicator={false}>
+              {body()}
+            </ScrollView>
+            <View style={{ paddingTop: space.md }}>
+              <Button
+                title={mode === 'correct' ? 'خلاص' : 'اقفل وسجّل'}
+                variant="primary"
+                block
+                onPress={() => speech.stop()}
+              />
+              <Pressable
+                onPress={() => {
+                  speech.abort();
+                  if (mode === 'correct') setMode('confirm');
+                  else setMode('text');
+                }}
+                accessibilityRole="button"
+                style={{ paddingVertical: 16 }}
+              >
+                <Text style={{ color: c.muted, fontSize: 13.5, textAlign: 'center' }}>إلغاء</Text>
+              </Pressable>
+            </View>
+          </SafeAreaView>
+        </View>
+      </Modal>
+    );
+  }
+
   return (
     <Sheet
       visible={visible}
-      onClose={() => {
-        speech.abort();
-        onClose();
-      }}
+      onClose={close}
       title={mode === 'confirm' ? undefined : mode === 'text' ? 'اكتبها زي ما هتقولها' : undefined}
       subtitle={mode === 'text' ? 'مبلغ + تصنيف في سطر واحد، وهو يفهمها.' : undefined}
       footer={footer()}
