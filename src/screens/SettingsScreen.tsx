@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import Slider from '@react-native-community/slider';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme';
@@ -11,6 +11,7 @@ import { dayLabel } from '../domain/format';
 import { usePerf, retryBlur } from '../perf/frames';
 import { blurHardwareSupported } from '../glass/LiquidGlass';
 import { subscribeGlass, tierLabel } from '../glass/diag';
+import { ExpoSpeechRecognitionModule } from 'expo-speech-recognition';
 import type { GlassDiag } from '../glass/diag';
 import type { CurrencyCode, ThemePref } from '../domain/types';
 
@@ -28,6 +29,36 @@ export function SettingsScreen({
   const s = state.settings;
   const perf = usePerf();
   const [glass, setGlass] = React.useState<GlassDiag | null>(null);
+  const [speechNote, setSpeechNote] = React.useState<string | null>(null);
+  const [speechInfo, setSpeechInfo] = React.useState({
+    service: '—', onDevice: '—', arabic: '—', canDownload: false,
+  });
+
+  const refreshSpeechInfo = React.useCallback(async () => {
+    try {
+      const def = ExpoSpeechRecognitionModule.getDefaultRecognitionService?.()?.packageName ?? '';
+      const supported = ExpoSpeechRecognitionModule.supportsOnDeviceRecognition();
+      const ver = Number(Platform.Version);
+      let arabic = 'مش مدعوم قبل أندرويد 13';
+      if (ver >= 33) {
+        const res = await ExpoSpeechRecognitionModule.getSupportedLocales({});
+        const installed = (res?.installedLocales ?? []).some((l: string) => String(l).toLowerCase().startsWith('ar'));
+        arabic = installed ? 'متسطّب' : 'مش متسطّب';
+      }
+      setSpeechInfo({
+        service: def || 'مش متاح',
+        onDevice: supported ? 'مدعوم' : 'مش مدعوم',
+        arabic,
+        canDownload: ver >= 33,
+      });
+    } catch {
+      setSpeechInfo({ service: 'مش متاح', onDevice: 'مش معروف', arabic: 'مش معروف', canDownload: false });
+    }
+  }, []);
+
+  React.useEffect(() => {
+    void refreshSpeechInfo();
+  }, [refreshSpeechInfo]);
   React.useEffect(() => subscribeGlass(setGlass), []);
 
   const bytes = JSON.stringify(state).length;
@@ -304,6 +335,53 @@ export function SettingsScreen({
             onPress={onWipe}
             style={{ marginVertical: space.lg }}
           />
+        </Card>
+      </View>
+
+      {/* التعرف على الكلام: حالة حقيقية من الجهاز + تنزيل موديل العربي */}
+      <View style={{ marginTop: space.xxxl }}>
+        <SectionLabel>التعرف على الكلام</SectionLabel>
+        <Card>
+          <Text style={{ color: c.muted, fontSize: type.tiny, lineHeight: 22, marginBottom: space.lg }}>
+            التطبيق بيستخدم خدمة التعرف بتاعة النظام. على أندرويد 13+ تقدر تنزّل
+            موديل العربي على الجهاز نفسه، فيشتغل من غير نت.
+          </Text>
+          {[
+            ['خدمة التعرف', speechInfo.service],
+            ['التعرف على الجهاز', speechInfo.onDevice],
+            ['موديل العربي متسطّب', speechInfo.arabic],
+          ].map(([k, v], i) => (
+            <View
+              key={k}
+              style={{
+                flexDirection: 'row', alignItems: 'center', minHeight: 52,
+                borderTopWidth: i === 0 ? 0 : 1, borderTopColor: c.line,
+              }}
+            >
+              <Text style={{ flex: 1, color: c.ink, fontSize: type.small, fontWeight: '600' }}>{k}</Text>
+              <Text style={{ color: c.ink2, fontSize: type.small, fontWeight: '700' }}>{v}</Text>
+            </View>
+          ))}
+          {speechInfo.canDownload ? (
+            <Button
+              title="نزّل موديل العربي على الجهاز"
+              small
+              block
+              onPress={async () => {
+                try {
+                  const r = await ExpoSpeechRecognitionModule.androidTriggerOfflineModelDownload({ locale: 'ar-EG' });
+                  setSpeechNote(r?.status === 'download_success' ? 'الموديل اتنزّل' : r?.message || 'بدأ التنزيل');
+                  refreshSpeechInfo();
+                } catch {
+                  setSpeechNote('التنزيل مش متاح على الجهاز ده');
+                }
+              }}
+              style={{ marginTop: space.md }}
+            />
+          ) : null}
+          {speechNote ? (
+            <Text style={{ color: c.accent, fontSize: type.tiny, marginTop: space.sm }}>{speechNote}</Text>
+          ) : null}
         </Card>
       </View>
 

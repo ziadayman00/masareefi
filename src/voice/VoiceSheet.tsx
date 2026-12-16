@@ -8,12 +8,13 @@ import { useTheme } from '../theme';
 import { useStore } from '../store';
 import { haptic } from '../haptics';
 import { useSpeech } from './useSpeech';
-import { parseSpoken } from '../domain/parse';
+import { applyVoiceEdit, parseSpoken } from '../domain/parse';
+import { Wave } from './Wave';
 import { curSym, dayLabel, fmt, fmtInput, isoOf, parseISO, toMinor, todayISO } from '../domain/format';
 import { activeCategories, firstCategoryId } from '../domain/selectors';
 import type { TxType } from '../domain/types';
 
-type Mode = 'listening' | 'text' | 'confirm';
+type Mode = 'listening' | 'text' | 'confirm' | 'correct';
 
 interface Draft {
   type: TxType;
@@ -46,6 +47,7 @@ export function VoiceSheet({
   const [text, setText] = useState('');
   const [draft, setDraft] = useState<Draft | null>(null);
   const [error, setError] = useState('');
+  const [said, setSaid] = useState<string | null>(null);
   const started = useRef(false);
 
   const goConfirm = (said: string) => {
@@ -126,35 +128,53 @@ export function VoiceSheet({
 
   /* ---------- جسم الشيت حسب الحالة ---------- */
   const body = () => {
-    if (mode === 'listening') {
+    if (mode === 'listening' || mode === 'correct') {
+      const isFix = mode === 'correct';
       return (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg, paddingVertical: space.md }}>
-          <Pressable
-            onPress={() => speech.stop()}
-            accessibilityLabel="اقفل التسجيل"
+        <View style={{ paddingVertical: space.md }}>
+          <Text style={{ color: c.ink, fontSize: type.h2, fontWeight: '700', textAlign: 'center' }}>
+            {isFix ? 'قول التصحيح' : 'بسمعك…'}
+          </Text>
+          <Text style={{ color: c.muted, fontSize: type.tiny, textAlign: 'center', marginTop: 4, marginBottom: space.lg }}>
+            {isFix ? 'مثلاً «لأ خمسين» أو «خمسين أكل»' : 'مية وعشرين مواصلات · خمسين أكل'}
+          </Text>
+
+          <Wave level={speech.level} active={speech.state === 'listening'} height={72} />
+
+          <Text
+            numberOfLines={2}
             style={{
-              width: 76,
-              height: 76,
-              borderRadius: 999,
-              backgroundColor: c.accent,
-              alignItems: 'center',
-              justifyContent: 'center',
+              color: speech.interim ? c.ink : c.muted,
+              fontSize: type.h2,
+              fontWeight: '600',
+              textAlign: 'center',
+              minHeight: 52,
+              marginTop: space.lg,
+              lineHeight: 30,
             }}
           >
-            {speech.state === 'listening' ? (
-              <Ionicons name="mic" size={34} color={c.onAccent} />
-            ) : (
-              <ActivityIndicator color={c.onAccent} />
-            )}
-          </Pressable>
-          <View style={{ flex: 1 }}>
-            <Text style={{ color: c.ink, fontSize: type.h2, fontWeight: '700' }}>بسمعك…</Text>
-            <Text style={{ color: c.accent, fontSize: type.h2, fontWeight: '600', minHeight: 26, marginTop: 2 }}>
-              {speech.interim || '…'}
-            </Text>
-            <Text style={{ color: c.muted, fontSize: type.tiny, marginTop: space.sm, lineHeight: 18 }}>
-              مثلاً «مية وعشرين مواصلات» أو «خمسين أكل»
-            </Text>
+            {speech.interim || (speech.state === 'listening' ? '…' : 'مستني الصوت')}
+          </Text>
+
+          <Text style={{ color: c.muted, fontSize: 11, textAlign: 'center', marginTop: space.xs }}>
+            {`محرك التعرف: ${speech.engine === 'on-device' ? 'على الجهاز' : speech.engine === 'online' ? 'خدمة النظام (نت)' : '—'}`}
+            {speech.restarts > 0 ? ` · أعاد ${speech.restarts}` : ''}
+          </Text>
+
+          <View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.xl }}>
+            <View style={{ flex: 1 }}>
+              <Button title={isFix ? 'خلاص' : 'اقفل وسجّل'} variant="primary" block onPress={() => speech.stop()} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Button
+                title="إلغاء"
+                block
+                onPress={() => {
+                  speech.abort();
+                  setMode(isFix ? 'confirm' : 'text');
+                }}
+              />
+            </View>
           </View>
         </View>
       );
@@ -217,7 +237,37 @@ export function VoiceSheet({
         >
           <Text style={{ color: c.muted, fontSize: type.tiny, marginBottom: 2 }}>فهمت من كلامك</Text>
           <Text style={{ color: c.ink, fontSize: type.bodySm, lineHeight: 24 }}>{`«${transcript}»`}</Text>
+          {said ? (
+            <Text style={{ color: c.accent, fontSize: type.tiny, marginTop: 6, fontWeight: '600' }}>{said}</Text>
+          ) : null}
         </View>
+
+        <Button
+          title="صحّح بالصوت"
+          icon="mic-outline"
+          small
+          block
+          onPress={() => {
+            setSaid(null);
+            setMode('correct');
+            void speech.start((text) => {
+              setDraft((d) => {
+                if (!d) return d;
+                const edit = applyVoiceEdit(
+                  { amount: d.amount, categoryId: d.categoryId, type: d.type, note: d.note, date: d.date },
+                  text,
+                  state.categories,
+                  todayISO(),
+                );
+                setSaid(`«${text}» → ${edit.message}`);
+                return { ...d, ...edit.patch, missingAmount: edit.patch.amount ? false : d.missingAmount };
+              });
+              setMode('confirm');
+              haptic.tick();
+            });
+          }}
+          style={{ marginBottom: space.lg }}
+        />
 
         {draft.missingAmount ? (
           <View style={{ backgroundColor: c.dangerSoft, borderRadius: 14, padding: space.md, marginBottom: space.lg }}>

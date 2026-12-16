@@ -201,3 +201,60 @@ export function parseSpoken(text: string, categories: Category[], today: string)
 
   return { amount, type, categoryId, note, date, matched: match ? match.name : null };
 }
+
+/* ============================================================================
+   تصحيح بالصوت: «لأ، خمسين» بيغيّر الرقم، و«قهوة» بتغيّر التصنيف، وأي كلام
+   تاني بيتضاف كملاحظة. الدالة نقية ومختبرة.
+   ========================================================================== */
+
+const NEGATIONS = ['لا', 'لأ', 'لاء', 'غلط', 'مش', 'قصدي', 'انا قلت', 'اقصد', 'تصحيح'];
+
+export interface VoiceEdit {
+  patch: {
+    amount?: string;
+    categoryId?: string;
+    type?: TxType;
+    note?: string;
+    date?: string;
+  };
+  message: string;
+}
+
+export function applyVoiceEdit(
+  draft: { amount: string; categoryId: string | null; type: TxType; note: string; date: string },
+  text: string,
+  categories: Category[],
+  today: string,
+): VoiceEdit {
+  const parsed = parseSpoken(text, categories, today);
+  const norm = normalizeAr(text);
+  const words = norm.split(' ').filter(Boolean);
+  const negated = NEGATIONS.some((n) => norm.startsWith(n) || norm.includes(` ${n} `));
+  const patch: VoiceEdit['patch'] = {};
+  const said: string[] = [];
+
+  const onlyAmount = words.length <= 3 && parsed.amount !== null && !parsed.matched;
+  if (parsed.amount !== null && (negated || onlyAmount)) {
+    patch.amount = String(parsed.amount);
+    said.push(`المبلغ ${parsed.amount}`);
+  }
+  if (parsed.matched && parsed.categoryId) {
+    patch.categoryId = parsed.categoryId;
+    patch.type = parsed.type;
+    said.push(`التصنيف ${parsed.matched}`);
+  }
+  if (parsed.date !== today) {
+    patch.date = parsed.date;
+    said.push('التاريخ اتغيّر');
+  }
+  if (!said.length) {
+    const extra = parsed.note.trim();
+    if (extra) {
+      const merged = draft.note ? `${draft.note} · ${extra}`.slice(0, 60) : extra;
+      patch.note = merged;
+      said.push('الملاحظة اتحدّثت');
+    }
+  }
+
+  return { patch, message: said.length ? said.join(' · ') : 'مفهمتش التصحيح، جرّب «لأ خمسين»' };
+}
