@@ -100,7 +100,7 @@ export function HomeScreen({
     <ScrollView
       style={{ flex: 1 }}
       showsVerticalScrollIndicator={false}
-      contentContainerStyle={{ paddingBottom: 120 }}
+      contentContainerStyle={{ paddingBottom: 120, paddingHorizontal: 22 }}
     >
       {/* صف الشهر + الأفاتار */}
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingTop: 6 }}>
@@ -127,8 +127,8 @@ export function HomeScreen({
         </Pressable>
         <View style={{ marginStart: 'auto', flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <Image
-            source={require('../../assets/android-icon-foreground.png')}
-            style={{ width: 30, height: 30, tintColor: c.ink }}
+            source={require('../../assets/logo-mark.png')}
+            style={{ width: 34, height: 17, tintColor: c.ink }}
             resizeMode="contain"
           />
           <View
@@ -204,7 +204,7 @@ export function HomeScreen({
 
       {/* الأرقام المساعدة */}
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', marginTop: 30 }}>
-        <Stat value={fmt(Math.max(0, left))} label="فاضل من الشهر" note={`من ${fmt(t.income)}`} />
+        <Stat value={fmt(Math.max(0, left))} unit={sym} label={`فاضل من ${fmt(t.income)}`} />
         <View style={{ width: 1, alignSelf: 'stretch', backgroundColor: c.line }} />
         <Stat value={days.left === 0 ? 'آخر يوم' : `${days.left}`} label="باقي أيام" note={`من ${days.total}`} />
         <View style={{ width: 1, alignSelf: 'stretch', backgroundColor: c.line }} />
@@ -212,12 +212,17 @@ export function HomeScreen({
       </View>
 
       {/* وين راحت الفلوس */}
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', marginTop: 40, marginBottom: 6 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 40, marginBottom: 6 }}>
         <Text style={{ color: c.ink, fontSize: 16, fontWeight: '700' }}>وين راحت الفلوس</Text>
-        <Text style={{ color: c.muted, fontSize: 12.5, marginStart: 'auto' }}>
+        <Text style={{ color: c.muted, fontSize: 12.5 }}>
           {top ? `أكبر بند ${categoryName(state, top[0])} · ${fmt(spent)}` : `المجموع ${fmt(spent)}`}
         </Text>
       </View>
+      {ranked.length === 0 && (
+        <Text style={{ color: c.muted, fontSize: 13, marginTop: 10 }}>
+          لسه مفيش بنود الشهر ده
+        </Text>
+      )}
       {ranked.slice(0, 4).map(([cid, v], i) => {
         const pct = spent > 0 ? Math.round((v / spent) * 100) : 0;
         return (
@@ -252,9 +257,9 @@ export function HomeScreen({
       })}
 
       {/* آخر العمليات */}
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', marginTop: 34, marginBottom: 4 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 34, marginBottom: 4 }}>
         <Text style={{ color: c.ink, fontSize: 16, fontWeight: '700' }}>آخر العمليات</Text>
-        <Pressable onPress={() => goTo('tx')} style={{ marginStart: 'auto' }} accessibilityRole="button">
+        <Pressable onPress={() => goTo('tx')} accessibilityRole="button">
           <Text style={{ color: c.muted, fontSize: 12.5 }}>كل العمليات</Text>
         </Pressable>
       </View>

@@ -75,7 +75,7 @@ const TAB_LABELS: { id: TabId; label: string; icon: keyof typeof Ionicons.glyphM
   { id: 'home', label: 'الشهر', icon: 'home-outline' },
   { id: 'tx', label: 'العمليات', icon: 'swap-horizontal-outline' },
   { id: 'budget', label: 'الميزانية', icon: 'stats-chart-outline' },
-  { id: 'goals', label: 'التحويش', icon: 'ellipse-outline' },
+  { id: 'goals', label: 'التحويش', icon: 'wallet-outline' },
 ];
 
 /**
@@ -93,11 +93,16 @@ export function TabBar({
 }) {
   /* التصميم المعتمد: شريط مسطّح، 4 أيقونات بس، النشط مليان، والخامل 34% */
   const { c, dark } = useTheme();
-  const items: { id: TabId; icon: keyof typeof Ionicons.glyphMap; on: keyof typeof Ionicons.glyphMap }[] = [
-    { id: 'home', icon: 'home-outline', on: 'home' },
-    { id: 'tx', icon: 'swap-horizontal-outline', on: 'swap-horizontal' },
-    { id: 'budget', icon: 'bar-chart-outline', on: 'bar-chart' },
-    { id: 'goals', icon: 'ellipse-outline', on: 'ellipse' },
+  const items: {
+    id: TabId;
+    label: string;
+    icon: keyof typeof Ionicons.glyphMap;
+    on: keyof typeof Ionicons.glyphMap;
+  }[] = [
+    { id: 'home', label: 'الشهر', icon: 'home-outline', on: 'home' },
+    { id: 'tx', label: 'العمليات', icon: 'swap-horizontal-outline', on: 'swap-horizontal' },
+    { id: 'budget', label: 'الميزانية', icon: 'bar-chart-outline', on: 'bar-chart' },
+    { id: 'goals', label: 'التحويش', icon: 'wallet-outline', on: 'wallet' },
   ];
   return (
     <View
@@ -123,15 +128,25 @@ export function TabBar({
             }}
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
-            accessibilityLabel={it.id}
-            style={{ flex: 1, alignItems: 'center', justifyContent: 'center', height: 44 }}
+            accessibilityLabel={it.label}
+            style={{ flex: 1, alignItems: 'center', justifyContent: 'center', height: 50, gap: 4 }}
           >
             <Ionicons
               name={active ? it.on : it.icon}
-              size={24}
+              size={22}
               color={active ? c.ink : c.muted}
               style={{ opacity: active ? 1 : 0.34 }}
             />
+            <Text
+              style={{
+                fontSize: 10.5,
+                fontWeight: active ? '700' : '600',
+                color: active ? c.ink : c.muted,
+                opacity: active ? 1 : 0.5,
+              }}
+            >
+              {it.label}
+            </Text>
           </Pressable>
         );
       })}

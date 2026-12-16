@@ -1,6 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { Linking, View } from 'react-native';
+import { I18nManager, Linking, View } from 'react-native';
+
+/* التطبيق عربي بالكامل: الاتجاه ثابت من اليمين لليسار مهما كانت لغة الجهاز */
+I18nManager.allowRTL(true);
+I18nManager.forceRTL(true);
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { ThemeProvider, useTheme } from './src/theme';
 import { StoreProvider, useStore } from './src/store';
