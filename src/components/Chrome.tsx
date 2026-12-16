@@ -73,9 +73,9 @@ export function Header({
 
 const TAB_LABELS: { id: TabId; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
   { id: 'home', label: 'الشهر', icon: 'home-outline' },
-  { id: 'tx', label: 'العمليات', icon: 'swap-horizontal-outline' },
+  { id: 'tx', label: 'العمليات', icon: 'list-outline' },
   { id: 'budget', label: 'الميزانية', icon: 'stats-chart-outline' },
-  { id: 'goals', label: 'التحويش', icon: 'wallet-outline' },
+  { id: 'goals', label: 'التحويش', icon: 'disc-outline' },
 ];
 
 /**
@@ -100,9 +100,9 @@ export function TabBar({
     on: keyof typeof Ionicons.glyphMap;
   }[] = [
     { id: 'home', label: 'الشهر', icon: 'home-outline', on: 'home' },
-    { id: 'tx', label: 'العمليات', icon: 'swap-horizontal-outline', on: 'swap-horizontal' },
+    { id: 'tx', label: 'العمليات', icon: 'list-outline', on: 'list' },
     { id: 'budget', label: 'الميزانية', icon: 'bar-chart-outline', on: 'bar-chart' },
-    { id: 'goals', label: 'التحويش', icon: 'wallet-outline', on: 'wallet' },
+    { id: 'goals', label: 'التحويش', icon: 'disc-outline', on: 'disc' },
   ];
   return (
     <View

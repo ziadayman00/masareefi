@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import {
-  Animated, Easing, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View,
+  Animated, Easing, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme';
@@ -30,8 +30,17 @@ export function Sheet({
   const anim = useRef(new Animated.Value(0)).current;
   const ctxBackdrop = useBackdrop();
   const shot = backdrop ?? ctxBackdrop;
+  const { height: winH } = useWindowDimensions();
+  /* أقصى ارتفاع للشيت: رقم محسوب، النسبة المئوية مش بتتحسب جوه أب ارتفاعه تلقائي */
+  const cap = Math.round(winH * 0.92);
 
   useEffect(() => {
+    /* وضع الفحص البصري: من غير حركة عشان الصورة تطلع ثابتة */
+    if (Platform.OS === 'web' && typeof window !== 'undefined'
+      && new URLSearchParams(window.location.search).get('anim') === '0') {
+      anim.setValue(visible ? 1 : 0);
+      return;
+    }
     if (visible) {
       haptic.sheet();
       Animated.spring(anim, {
@@ -51,12 +60,15 @@ export function Sheet({
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       <View style={{ flex: 1, backgroundColor: c.scrim, justifyContent: 'flex-end' }}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="إغلاق" />
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={{ width: '100%', maxHeight: cap }}
+        >
           <Animated.View style={{ transform: [{ translateY }], opacity: anim }}>
             <LiquidGlass corner={radius.xl} intensity={30} captureTarget={visible ? shot : undefined} captureKey={visible ? String(visible) : 'closed'}>
               <View
                 style={{
-                  maxHeight: '92%',
+                  maxHeight: cap,
                   backgroundColor: c.page,
                   borderTopLeftRadius: 30,
                   borderTopRightRadius: 30,
@@ -97,7 +109,7 @@ export function Sheet({
                 </View>
 
                 <ScrollView
-                  style={{ paddingHorizontal: space.xl }}
+                  style={{ paddingHorizontal: space.xl, flexShrink: 1 }}
                   contentContainerStyle={{ paddingBottom: space.lg }}
                   keyboardShouldPersistTaps="handled"
                   showsVerticalScrollIndicator={false}

@@ -88,6 +88,18 @@ function Shell() {
     return () => sub.remove();
   }, []);
 
+  /* للفحص البصري على الويب فقط: ?sheet=tx|voice|goal|cat|confirm يفتح الورقة على طول */
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const q = new URLSearchParams(window.location.search).get('sheet');
+    if (!q) return;
+    if (q === 'tx') setTxForm({ open: true });
+    else if (q === 'voice') setVoiceOpen(true);
+    else if (q === 'goal') setGoalForm({ open: true });
+    else if (q === 'cat') setCatForm({ open: true, kind: 'expense' });
+    else if (q === 'confirm') setWipeOpen(true);
+  }, []);
+
   /* للفحص البصري على الويب فقط: ?demo=1 يزرع عمليات واقعية عشان الشاشات تتشاف مليانة */
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined') return;

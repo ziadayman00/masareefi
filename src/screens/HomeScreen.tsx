@@ -91,6 +91,7 @@ export function HomeScreen({
     .sort((a, b) => b[1] - a[1]);
   const spent = ranked.reduce((s, [, v]) => s + v, 0);
   const top = ranked[0];
+  const topAmount = top ? top[1] : 1;
   const topPct = spent > 0 && top ? Math.round((top[1] / spent) * 100) : 0;
   const avg = days.elapsed > 0 ? Math.round(spent / days.elapsed) : 0;
   const left = t.income - t.expense;
@@ -140,14 +141,9 @@ export function HomeScreen({
             opacity: pressed ? 0.7 : 1,
           })}
         >
-          <Ionicons name="chevron-down" size={15} color={c.ink2} />
           <Text style={{ color: c.ink, fontSize: 14.5, fontWeight: '700' }}>{monthLabel(period)}</Text>
+          <Ionicons name="chevron-down" size={15} color={c.ink2} />
         </Pressable>
-          <Image
-            source={require('../../assets/logo-mark.png')}
-            style={{ width: 34, height: 17, tintColor: c.ink }}
-            resizeMode="contain"
-          />
         </View>
       </View>
 
@@ -155,7 +151,6 @@ export function HomeScreen({
       <View style={{ alignItems: 'center', marginTop: 40 }}>
         <Text style={{ color: c.muted, fontSize: 13 }}>صرفت الشهر ده</Text>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, marginTop: 2 }}>
-          <Text style={{ color: c.muted, fontSize: 15, fontWeight: '600' }}>{sym}</Text>
           <Text
             style={{
               color: c.ink,
@@ -167,6 +162,7 @@ export function HomeScreen({
           >
             {fmt(spent)}
           </Text>
+          <Text style={{ color: c.muted, fontSize: 15, fontWeight: '600' }}>{sym}</Text>
         </View>
         <Text style={{ color: c.muted, fontSize: 13, marginTop: 4 }}>
           {`الدخل ${fmt(t.income)} ${sym}`}
@@ -197,9 +193,9 @@ export function HomeScreen({
           <Text style={{ color: c.onAccent, fontSize: 17, fontWeight: '700' }}>سجّل مصروف</Text>
           <Ionicons name="add" size={20} color={c.onAccent} />
         </Pressable>
-        <Circle icon="mic-outline" label="سجّل بالصوت" onPress={onVoice} />
-        <Circle icon="radio-button-on" label="التحويش" onPress={() => goTo('goals')} />
         <Circle icon="bar-chart-outline" label="الميزانية" onPress={() => goTo('budget')} />
+        <Circle icon="radio-button-on" label="التحويش" onPress={() => goTo('goals')} />
+        <Circle icon="mic-outline" label="سجّل بالصوت" onPress={onVoice} />
       </View>
 
       {/* الأرقام المساعدة */}
@@ -229,26 +225,28 @@ export function HomeScreen({
           <View
             key={cid}
             style={{
-              paddingTop: 14,
-              paddingBottom: 10,
+              paddingTop: 7,
+              paddingBottom: 4,
             }}
           >
-            <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
-              <Text style={{ color: c.ink, fontSize: 15.5, fontWeight: '600' }}>{categoryName(state, cid)}</Text>
-              <Text style={{ color: c.muted, fontSize: 12.5, marginStart: 12, marginEnd: 6 }}>{`%${pct}`}</Text>
-              <Text
-                style={{
-                  color: c.ink,
-                  fontSize: 15.5,
-                  fontWeight: '700',
-                  marginStart: 'auto',
-                }}
-              >
-                {fmt(v)}
-              </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
+              <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
+                <Text style={{ color: c.ink, fontSize: 15.5, fontWeight: '600' }}>{categoryName(state, cid)}</Text>
+                <Text style={{ color: c.muted, fontSize: 12.5, marginRight: 10 }}>{`%${pct}`}</Text>
+              </View>
+              <Text style={{ color: c.ink, fontSize: 15.5, fontWeight: '700' }}>{fmt(v)}</Text>
             </View>
-            <View style={{ height: 2, backgroundColor: c.line, marginTop: 10, overflow: 'hidden' }}>
-              <View style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: `${pct}%`, backgroundColor: c.ink }} />
+            <View style={{ height: 2, backgroundColor: c.line, marginTop: 7, overflow: 'hidden' }}>
+              <View
+                style={{
+                  position: 'absolute',
+                  right: 0,
+                  top: 0,
+                  bottom: 0,
+                  width: `${Math.max(4, Math.round((v / topAmount) * 100))}%`,
+                  backgroundColor: c.ink,
+                }}
+              />
             </View>
           </View>
         );
