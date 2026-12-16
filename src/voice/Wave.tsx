@@ -37,7 +37,9 @@ export function Wave({
     vals.forEach((v, i) => {
       // العمود الأوسط أعلى، وبينزل على الأطراف
       const shape = 1 - Math.abs(i - (BARS - 1) / 2) / ((BARS - 1) / 2);
-      const target = 0.08 + h[i] * (0.45 + 0.55 * shape);
+      /* السكات مش خط مسطّح: موجة هادية بأطوال مختلفة عشان متبقاش مربعات متساوية */
+      const idleShape = 0.16 + 0.34 * shape * (0.45 + 0.55 * Math.abs(Math.sin(i * 1.7)));
+      const target = active ? 0.08 + h[i] * (0.45 + 0.55 * shape) : idleShape;
       Animated.spring(v, {
         toValue: Math.max(0.06, Math.min(1, target)),
         useNativeDriver: true,
@@ -64,12 +66,12 @@ export function Wave({
   const bars = useMemo(() => vals, [vals]);
 
   return (
-    <View style={{ height, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3 }}>
+    <View style={{ height, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 }}>
       {bars.map((v, i) => (
         <Animated.View
           key={i}
           style={{
-            width: 4,
+            width: 3,
             height,
             borderRadius: 999,
             backgroundColor: barColor,

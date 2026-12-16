@@ -88,6 +88,30 @@ function Shell() {
     return () => sub.remove();
   }, []);
 
+  /* للفحص البصري على الويب فقط: ?jameya=1 يزرع جمعيتين زي الموك */
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const q = new URLSearchParams(window.location.search);
+    if (q.get('jameya') !== '1') return;
+    if (!store.ready || (state.jameyas ?? []).length) return;
+    const now = new Date();
+    const start = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    store.addJameya({
+      name: 'جمعية الشغل',
+      members: ['أنا', 'محمود', 'سارة', 'حسن', 'نور', 'كريم'],
+      installment: 100000,
+      startMonth: start,
+      myIndex: 0,
+    });
+    store.addJameya({
+      name: 'جمعية العيلة',
+      members: ['أنا', 'بابا', 'ماما', 'أحمد', 'منى', 'خالد', 'هدى', 'يوسف'],
+      installment: 50000,
+      startMonth: start,
+      myIndex: 6,
+    });
+  }, [store.ready, (state.jameyas ?? []).length]); // eslint-disable-line react-hooks/exhaustive-deps
+
   /* للفحص البصري على الويب فقط: ?sheet=tx|voice|goal|cat|confirm يفتح الورقة على طول */
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined') return;
