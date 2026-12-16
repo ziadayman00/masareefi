@@ -49,8 +49,8 @@ export function Sheet({
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
-      <View style={{ flex: 1, backgroundColor: c.scrim }}>
-        <Pressable style={{ flex: 1 }} onPress={onClose} accessibilityLabel="إغلاق" />
+      <View style={{ flex: 1, backgroundColor: c.scrim, justifyContent: 'flex-end' }}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="إغلاق" />
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <Animated.View style={{ transform: [{ translateY }], opacity: anim }}>
             <LiquidGlass corner={radius.xl} intensity={30} captureTarget={visible ? shot : undefined} captureKey={visible ? String(visible) : 'closed'}>
