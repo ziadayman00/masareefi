@@ -139,6 +139,11 @@ export function SettingsScreen({
 
   return (
     <ScrollView contentContainerStyle={{ paddingHorizontal: space.xl, paddingBottom: space.xxxl }}>
+      <Text style={{ color: c.ink, fontSize: 34, fontWeight: '800', marginTop: 16 }}>الإعدادات</Text>
+      <Text style={{ color: c.muted, fontSize: 13, marginTop: 4, marginBottom: 18 }}>
+        {`النسخة ${APP_VERSION}`}
+      </Text>
+
       {!storageOk ? (
         <Banner>
           <Text style={{ color: c.danger, fontWeight: '700' }}>مش قادر أحفظ على الجهاز.</Text>
