@@ -103,7 +103,25 @@ export function HomeScreen({
       contentContainerStyle={{ paddingBottom: 120, paddingHorizontal: 22 }}
     >
       {/* صف الشهر + الأفاتار */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', paddingTop: 6 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 6 }}>
+        <View
+          style={{
+            width: 40,
+            height: 40,
+            borderRadius: 999,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: dark ? 'rgba(255,255,255,0.08)' : '#FFFFFF',
+            shadowColor: '#0B1A14',
+            shadowOpacity: dark ? 0 : 0.08,
+            shadowRadius: 10,
+            shadowOffset: { width: 0, height: 4 },
+            elevation: dark ? 0 : 2,
+          }}
+        >
+          <Text style={{ color: c.ink, fontSize: 16, fontWeight: '700' }}>ز</Text>
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <Pressable
           onPress={() => {
             haptic.tick();
@@ -125,29 +143,11 @@ export function HomeScreen({
           <Ionicons name="chevron-down" size={15} color={c.ink2} />
           <Text style={{ color: c.ink, fontSize: 14.5, fontWeight: '700' }}>{monthLabel(period)}</Text>
         </Pressable>
-        <View style={{ marginStart: 'auto', flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <Image
             source={require('../../assets/logo-mark.png')}
             style={{ width: 34, height: 17, tintColor: c.ink }}
             resizeMode="contain"
           />
-          <View
-            style={{
-              width: 40,
-              height: 40,
-              borderRadius: 999,
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: dark ? 'rgba(255,255,255,0.08)' : '#FFFFFF',
-              shadowColor: '#0B1A14',
-              shadowOpacity: dark ? 0 : 0.08,
-              shadowRadius: 10,
-              shadowOffset: { width: 0, height: 4 },
-              elevation: dark ? 0 : 2,
-            }}
-          >
-            <Text style={{ color: c.ink, fontSize: 16, fontWeight: '700' }}>ز</Text>
-          </View>
         </View>
       </View>
 
@@ -175,9 +175,6 @@ export function HomeScreen({
 
       {/* الأزرار */}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 28 }}>
-        <Circle icon="bar-chart-outline" label="الميزانية" onPress={() => goTo('budget')} />
-        <Circle icon="radio-button-on" label="التحويش" onPress={() => goTo('goals')} />
-        <Circle icon="mic-outline" label="سجّل بالصوت" onPress={onVoice} />
         <Pressable
           onPress={() => {
             haptic.select();
@@ -200,6 +197,9 @@ export function HomeScreen({
           <Text style={{ color: c.onAccent, fontSize: 17, fontWeight: '700' }}>سجّل مصروف</Text>
           <Ionicons name="add" size={20} color={c.onAccent} />
         </Pressable>
+        <Circle icon="mic-outline" label="سجّل بالصوت" onPress={onVoice} />
+        <Circle icon="radio-button-on" label="التحويش" onPress={() => goTo('goals')} />
+        <Circle icon="bar-chart-outline" label="الميزانية" onPress={() => goTo('budget')} />
       </View>
 
       {/* الأرقام المساعدة */}

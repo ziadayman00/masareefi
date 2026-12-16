@@ -8,6 +8,8 @@ import { useStore } from '../store';
 import { curSym, dayLabel, fmt, fmtInput, isoOf, parseISO, toMinor, todayISO } from '../domain/format';
 import { activeCategories, categoryName, firstCategoryId, savingsCategoryId } from '../domain/selectors';
 import type { TxType } from '../domain/types';
+import { thisPeriod } from '../domain/period';
+import { monthLabel } from '../domain/format';
 
 function shiftDate(iso: string, delta: number): string {
   const d = parseISO(iso);
@@ -361,6 +363,82 @@ export function CategoryForm({
         <Input value={name} onChangeText={setName} placeholder="مثلاً: قهوة" autoFocus />
       </Field>
       {error ? <Text style={{ color: c.danger, fontSize: type.tiny, marginBottom: space.md }}>{error}</Text> : null}
+    </Sheet>
+  );
+}
+
+/* ============================ جمعية ============================ */
+
+export function JameyaForm({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  const { space } = useTheme();
+  const { state, addJameya, play, showStatus } = useStore();
+  const period = thisPeriod(state.settings.monthStart);
+  const sym = curSym(state.settings.currency);
+
+  const [name, setName] = useState('');
+  const [installment, setInstallment] = useState('');
+  const [count, setCount] = useState('5');
+  const [turn, setTurn] = useState('1');
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!visible) return;
+    setName('');
+    setInstallment('');
+    setCount('5');
+    setTurn('1');
+    setError('');
+  }, [visible]);
+
+  const save = () => {
+    const trimmed = name.trim();
+    const n = parseInt(count, 10);
+    const idx = parseInt(turn, 10);
+    const minor = toMinor(installment) ?? 0;
+    if (!trimmed) return setError('اكتب اسم الجمعية.');
+    if (!minor) return setError('اكتب قيمة القسط.');
+    if (!n || n < 2 || n > 30) return setError('عدد الأفراد لازم يكون من 2 لـ30.');
+    if (!idx || idx < 1 || idx > n) return setError(`دورك لازم يكون من 1 لـ${n}.`);
+    const members = Array.from({ length: n }, (_, i) => (i === idx - 1 ? 'أنا' : `عضو ${i + 1}`));
+    addJameya({ name: trimmed, members, installment: minor, startMonth: period, myIndex: idx - 1 });
+    play('save');
+    showStatus('الجمعية اتعملت');
+    onClose();
+  };
+
+  return (
+    <Sheet
+      visible={visible}
+      onClose={onClose}
+      title="جمعية جديدة"
+      subtitle={`القسط بيتحصّل كل شهر، وأول شهر ${monthLabel(period)}.`}
+      footer={<Button title="اعمل الجمعية" variant="primary" block onPress={save} />}
+    >
+      <Field label="اسم الجمعية">
+        <Input value={name} onChangeText={setName} placeholder="مثلاً: جمعية الشغل" />
+      </Field>
+      <Field label={`القسط الشهري (${sym})`}>
+        <Input
+          value={installment}
+          onChangeText={setInstallment}
+          keyboardType="decimal-pad"
+          placeholder="0"
+          style={{ writingDirection: 'ltr' }}
+        />
+      </Field>
+      <View style={{ flexDirection: 'row', gap: space.sm }}>
+        <View style={{ flex: 1 }}>
+          <Field label="عدد الأفراد">
+            <Input value={count} onChangeText={setCount} keyboardType="number-pad" placeholder="5" />
+          </Field>
+        </View>
+        <View style={{ flex: 1 }}>
+          <Field label="دورك">
+            <Input value={turn} onChangeText={setTurn} keyboardType="number-pad" placeholder="1" />
+          </Field>
+        </View>
+      </View>
+      {error ? <Text style={{ color: '#B42318', marginBottom: space.md }}>{error}</Text> : null}
     </Sheet>
   );
 }
