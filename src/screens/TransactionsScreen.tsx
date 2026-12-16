@@ -1,169 +1,137 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme';
-import { Button, Card, CatChip, CatDot, Chip, EmptyState, SectionLabel } from '../ui';
-import { MonthBar } from '../components/Chrome';
+import { CatChip } from '../ui';
 import { useStore } from '../store';
-import { curSym, dayLabel, fmt, monthLabel } from '../domain/format';
-import { periodRangeLabel, thisPeriod } from '../domain/period';
-import { categoryName, totals, txsOfPeriod } from '../domain/selectors';
+import { dayLabel, fmt, monthLabel } from '../domain/format';
 import { categoryIcon } from '../domain/icons';
+import { categoryName, totals, txsOfPeriod } from '../domain/selectors';
 import type { Transaction } from '../domain/types';
+import { haptic } from '../haptics';
 
-type Filter = 'all' | 'expense' | 'income';
+/**
+ * العمليات — التصميم المعتمد: عنوان كبير، تلات أرقام، وبعدين الأيام.
+ * مفيش خطوط بين الصفوف، ومفيش كروت: الصفوف عايمة على الخلفية.
+ */
 
 export function TransactionsScreen({
-  period, onPrev, onNext, onEdit, onAdd,
+  period, onPrev, onNext, onEdit,
 }: {
   period: string;
   onPrev: () => void;
   onNext: () => void;
   onEdit: (id: string) => void;
-  onAdd: () => void;
+  onAdd?: () => void;
 }) {
-  const { c, space, type } = useTheme();
+  const { c, dark } = useTheme();
   const { state } = useStore();
-  const [filter, setFilter] = useState<Filter>('all');
-
   const list = txsOfPeriod(state, period);
   const t = totals(list);
-  const filtered = list.filter((tx) => filter === 'all' || tx.type === filter);
-  const isThis = period === thisPeriod(state.settings.monthStart);
-  const sub = state.settings.monthStart > 1
-    ? `${isThis ? 'الشهر الحالي · ' : ''}${periodRangeLabel(period, state.settings.monthStart)}`
-    : isThis ? 'الشهر الحالي' : 'شهر سابق';
 
   const byDay = new Map<string, Transaction[]>();
-  for (const tx of filtered) {
+  for (const tx of list) {
     const arr = byDay.get(tx.date) ?? [];
     arr.push(tx);
     byDay.set(tx.date, arr);
   }
   const days = [...byDay.keys()].sort().reverse();
 
-  return (
-    <ScrollView contentContainerStyle={{ paddingHorizontal: space.xl, paddingBottom: space.xxxl }}>
-      <MonthBar label={monthLabel(period)} sub={sub} onPrev={onPrev} onNext={onNext} />
+  const Stat = ({ value, label }: { value: string; label: string }) => (
+    <View style={{ flex: 1 }}>
+      <Text style={{ color: c.ink, fontSize: 22, fontWeight: '800', writingDirection: 'ltr' }}>{value}</Text>
+      <Text style={{ color: c.muted, fontSize: 12, marginTop: 3 }}>{label}</Text>
+    </View>
+  );
 
-      <View style={{ flexDirection: 'row', gap: space.sm, marginVertical: space.md }}>
-        <Chip label="الكل" active={filter === 'all'} onPress={() => setFilter('all')} />
-        <Chip label="مصروف" active={filter === 'expense'} onPress={() => setFilter('expense')} />
-        <Chip label="دخل" active={filter === 'income'} onPress={() => setFilter('income')} />
+  return (
+    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 120 }}>
+      {/* صف الشهر + الأفاتار */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', paddingTop: 6 }}>
+        <Pressable
+          onPress={() => {
+            haptic.tick();
+            onPrev();
+          }}
+          onLongPress={onNext}
+          accessibilityLabel="الشهر السابق"
+          style={({ pressed }) => ({
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 6,
+            height: 38,
+            paddingHorizontal: 14,
+            borderRadius: 999,
+            backgroundColor: dark ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.72)',
+            opacity: pressed ? 0.7 : 1,
+          })}
+        >
+          <Ionicons name="chevron-down" size={15} color={c.ink2} />
+          <Text style={{ color: c.ink, fontSize: 14.5, fontWeight: '700' }}>{monthLabel(period)}</Text>
+        </Pressable>
+        <View style={{ marginStart: 'auto' }}>
+          <View
+            style={{
+              width: 40, height: 40, borderRadius: 999, alignItems: 'center', justifyContent: 'center',
+              backgroundColor: dark ? 'rgba(255,255,255,0.08)' : '#FFFFFF',
+              shadowColor: '#0B1A14', shadowOpacity: dark ? 0 : 0.08, shadowRadius: 10,
+              shadowOffset: { width: 0, height: 4 }, elevation: dark ? 0 : 2,
+            }}
+          >
+            <Text style={{ color: c.ink, fontSize: 16, fontWeight: '700' }}>ز</Text>
+          </View>
+        </View>
       </View>
 
-      {filtered.length === 0 ? (
-        <Card>
-          <EmptyState
-            icon="swap-horizontal-outline"
-            title={list.length ? 'مفيش عمليات بالفلتر ده' : `مفيش عمليات في ${monthLabel(period)}`}
-            body={list.length ? 'جرّب «الكل» أو غيّر الشهر.' : 'أول عملية بتظهر هنا على طول، مصروف أو دخل.'}
-            action={{ label: 'أضف عملية', onPress: onAdd }}
-          />
-        </Card>
+      <Text style={{ color: c.ink, fontSize: 34, fontWeight: '800', marginTop: 26 }}>العمليات</Text>
+
+      <View style={{ flexDirection: 'row', marginTop: 26 }}>
+        <Stat value={`+${fmt(t.income)}`} label="داخل" />
+        <Stat value={`−${fmt(t.expense)}`} label="خارج" />
+        <Stat value={`${t.income - t.expense >= 0 ? '+' : '−'}${fmt(Math.abs(t.income - t.expense))}`} label="الصافي" />
+      </View>
+
+      {days.length === 0 ? (
+        <Text style={{ color: c.muted, fontSize: 13.5, paddingVertical: 40, textAlign: 'center' }}>
+          {`مفيش عمليات في ${monthLabel(period)}`}
+        </Text>
       ) : (
-        <>
-          <Card plain>
-            <View style={{ flexDirection: 'row', minHeight: 52, alignItems: 'center' }}>
-              <Text style={{ flex: 1, color: c.ink, fontSize: type.bodySm, fontWeight: '600' }}>داخل</Text>
-              <Text style={{ color: c.accent, fontSize: type.bodySm, fontWeight: '700', writingDirection: 'ltr' }}>
-                +{fmt(t.income)}
-              </Text>
-            </View>
-            <View style={{ flexDirection: 'row', minHeight: 52, alignItems: 'center', borderTopWidth: 1, borderTopColor: c.line }}>
-              <Text style={{ flex: 1, color: c.ink, fontSize: type.bodySm, fontWeight: '600' }}>خارج</Text>
-              <Text style={{ color: c.ink, fontSize: type.bodySm, fontWeight: '700', writingDirection: 'ltr' }}>
-                −{fmt(t.expense)}
-              </Text>
-            </View>
-            <View style={{ flexDirection: 'row', minHeight: 52, alignItems: 'center', borderTopWidth: 1, borderTopColor: c.line }}>
-              <Text style={{ flex: 1, color: c.ink, fontSize: type.bodySm, fontWeight: '600' }}>
-                {`${filtered.length} ${filtered.length === 1 ? 'عملية' : 'عمليات'}`}
-              </Text>
-              <Text style={{ color: c.ink, fontSize: type.bodySm, fontWeight: '700', writingDirection: 'ltr' }}>
-                {t.net >= 0 ? '+' : '−'}{fmt(Math.abs(t.net))}
-              </Text>
-            </View>
-          </Card>
-
-          <View style={{ marginTop: space.xl }}>
-            <Card plain>
-              {days.map((day, di) => {
-                const dayTxs = byDay.get(day) ?? [];
-                const dayIn = dayTxs.filter((x) => x.type === 'income').reduce((s, x) => s + x.amount, 0);
-                const dayOut = dayTxs.filter((x) => x.type === 'expense').reduce((s, x) => s + x.amount, 0);
-                return (
-                  <View key={day}>
-                    <View
-                      style={{
-                        flexDirection: 'row',
-                        alignItems: 'baseline',
-                        gap: space.sm,
-                        paddingTop: di === 0 ? space.xs : space.lg,
-                        paddingBottom: space.xs,
-                        borderTopWidth: di === 0 ? 0 : 1,
-                        borderTopColor: c.line,
-                      }}
-                    >
-                      <Text style={{ color: c.muted, fontSize: type.tiny, fontWeight: '600' }}>{dayLabel(day)}</Text>
-                      <Text style={{ marginStart: 'auto', color: c.muted, fontSize: type.tiny, writingDirection: 'ltr' }}>
-                        {dayIn ? `+${fmt(dayIn)}` : ''}
-                        {dayIn && dayOut ? ' · ' : ''}
-                        {dayOut ? `−${fmt(dayOut)}` : ''}
-                      </Text>
-                    </View>
-                    {dayTxs.map((tx, i) => (
-                      <Pressable
-                        key={tx.id}
-                        onPress={() => onEdit(tx.id)}
-                        accessibilityRole="button"
-                        style={({ pressed }) => ({
-                          flexDirection: 'row',
-                          alignItems: 'center',
-                          gap: space.md,
-                          minHeight: 60,
-                          borderTopWidth: i === 0 ? 0 : 1,
-                          borderTopColor: c.line,
-                          opacity: pressed ? 0.7 : 1,
-                        })}
-                      >
-                        <CatChip categoryId={tx.categoryId} icon={categoryIcon(tx.categoryId)} size={34} />
-                        <View style={{ flex: 1, minWidth: 0 }}>
-                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                            <CatDot categoryId={tx.categoryId} size={7} />
-                            <Text numberOfLines={1} style={{ color: c.ink, fontSize: type.bodySm, fontWeight: '600' }}>
-                              {categoryName(state, tx.categoryId)}
-                            </Text>
-                          </View>
-                          {tx.note ? (
-                            <Text numberOfLines={1} style={{ color: c.muted, fontSize: type.tiny, marginTop: 2 }}>
-                              {tx.note}
-                            </Text>
-                          ) : null}
-                        </View>
-                        <Text
-                          style={{
-                            color: tx.type === 'income' ? c.accent : c.ink,
-                            fontSize: type.bodySm,
-                            fontWeight: '700',
-                            writingDirection: 'ltr',
-                          }}
-                        >
-                          {tx.type === 'income' ? '+' : '−'}{fmt(tx.amount)}
-                        </Text>
-                      </Pressable>
-                    ))}
-                  </View>
-                );
-              })}
-            </Card>
+        days.map((day) => (
+          <View key={day} style={{ marginTop: 34 }}>
+            <Text style={{ color: c.muted, fontSize: 12.5, textAlign: 'right' }}>{dayLabel(day)}</Text>
+            {(byDay.get(day) ?? []).map((tx) => (
+              <Pressable
+                key={tx.id}
+                onPress={() => {
+                  haptic.select();
+                  onEdit(tx.id);
+                }}
+                accessibilityRole="button"
+                style={({ pressed }) => ({
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 12,
+                  paddingVertical: 16,
+                  opacity: pressed ? 0.65 : 1,
+                })}
+              >
+                <CatChip categoryId={tx.categoryId} icon={categoryIcon(tx.categoryId)} size={46} />
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text numberOfLines={1} style={{ color: c.ink, fontSize: 15.5, fontWeight: '600' }}>
+                    {tx.note || categoryName(state, tx.categoryId)}
+                  </Text>
+                  <Text numberOfLines={1} style={{ color: c.muted, fontSize: 12, marginTop: 3 }}>
+                    {categoryName(state, tx.categoryId)}
+                  </Text>
+                </View>
+                <Text style={{ color: c.ink, fontSize: 16, fontWeight: '700', writingDirection: 'ltr' }}>
+                  {tx.type === 'income' ? '+' : '−'}{fmt(tx.amount)}
+                </Text>
+              </Pressable>
+            ))}
           </View>
-
-          <Button title="أضف عملية بالكتابة" block onPress={onAdd} style={{ marginTop: space.md }} />
-        </>
+        ))
       )}
-      <Text style={{ color: c.muted, fontSize: type.tiny, textAlign: 'center', marginTop: space.xxl }}>
-        {`كل المبالغ بالـ${curSym(state.settings.currency)}`}
-      </Text>
     </ScrollView>
   );
 }
