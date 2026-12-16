@@ -18,8 +18,13 @@ import { haptic } from '../haptics';
  */
 
 function Circle({
-  icon, onPress, label,
-}: { icon: keyof typeof Ionicons.glyphMap; onPress: () => void; label: string }) {
+  icon, onPress, label, children,
+}: {
+  icon?: keyof typeof Ionicons.glyphMap;
+  onPress: () => void;
+  label: string;
+  children?: React.ReactNode;
+}) {
   const { c, dark } = useTheme();
   return (
     <Pressable
@@ -44,7 +49,7 @@ function Circle({
         transform: [{ scale: pressed ? 0.96 : 1 }],
       })}
     >
-      <Ionicons name={icon} size={22} color={c.ink} />
+      {children ?? (icon ? <Ionicons name={icon} size={22} color={c.ink} /> : null)}
     </Pressable>
   );
 }
@@ -193,9 +198,15 @@ export function HomeScreen({
           <Text style={{ color: c.onAccent, fontSize: 17, fontWeight: '700' }}>سجّل مصروف</Text>
           <Ionicons name="add" size={20} color={c.onAccent} />
         </Pressable>
-        <Circle icon="bar-chart-outline" label="الميزانية" onPress={() => goTo('budget')} />
-        <Circle icon="radio-button-on" label="التحويش" onPress={() => goTo('goals')} />
         <Circle icon="mic-outline" label="سجّل بالصوت" onPress={onVoice} />
+        <Circle icon="disc-outline" label="التحويش" onPress={() => goTo('goals')} />
+        <Circle label="الميزانية" onPress={() => goTo('budget')}>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 4 }}>
+            {[9, 19, 13].map((h) => (
+              <View key={h} style={{ width: 3.5, height: h, borderRadius: 2, backgroundColor: c.ink }} />
+            ))}
+          </View>
+        </Circle>
       </View>
 
       {/* الأرقام المساعدة */}
