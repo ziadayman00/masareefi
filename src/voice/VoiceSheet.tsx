@@ -38,7 +38,7 @@ function shiftDate(iso: string, delta: number): string {
 export function VoiceSheet({
   visible, onClose, onManual,
 }: { visible: boolean; onClose: () => void; onManual: () => void }) {
-  const { c, space, type } = useTheme();
+  const { c, dark, space, type } = useTheme();
   const { state, addTransaction, play, showStatus } = useStore();
   const speech = useSpeech();
 
@@ -132,34 +132,96 @@ export function VoiceSheet({
       const isFix = mode === 'correct';
       return (
         <View style={{ paddingVertical: space.md }}>
-          <Text style={{ color: c.ink, fontSize: type.h2, fontWeight: '700', textAlign: 'center' }}>
+          {/* دايرة المايك بحلقات — زي الموك */}
+          <View style={{ alignItems: 'center', marginTop: 40 }}>
+            {[220, 168, 116].map((d, i) => (
+              <View
+                key={d}
+                pointerEvents="none"
+                style={{
+                  position: 'absolute',
+                  top: 58 - d / 2,
+                  width: d,
+                  height: d,
+                  borderRadius: 999,
+                  borderWidth: 1,
+                  borderColor: c.ink,
+                  opacity: speech.state === 'listening' ? 0.10 - i * 0.02 : 0.05,
+                }}
+              />
+            ))}
+            <View
+              style={{
+                width: 96, height: 96, borderRadius: 999, alignItems: 'center', justifyContent: 'center',
+                backgroundColor: c.ink,
+                shadowColor: '#0B1A14', shadowOpacity: dark ? 0.5 : 0.22, shadowRadius: 22,
+                shadowOffset: { width: 0, height: 12 }, elevation: 6,
+              }}
+            >
+              <Ionicons name="mic" size={34} color={c.onAccent} />
+            </View>
+          </View>
+
+          <View style={{ marginTop: 34 }}>
+            <Wave level={speech.level} active={speech.state === 'listening'} height={64} />
+          </View>
+
+          <Text style={{ color: c.ink, fontSize: 26, fontWeight: '800', textAlign: 'center', marginTop: 26 }}>
             {isFix ? 'قول التصحيح' : 'بسمعك…'}
           </Text>
-          <Text style={{ color: c.muted, fontSize: type.tiny, textAlign: 'center', marginTop: 4, marginBottom: space.lg }}>
-            {isFix ? 'قول التصحيح' : 'قول المبلغ والتصنيف'}
+          <Text style={{ color: c.muted, fontSize: 12.5, textAlign: 'center', marginTop: 6 }}>
+            {isFix ? 'قول الصح وأنا أظبطه' : 'اتكلم عادي، هسجّل أول ما تسكت'}
           </Text>
 
-          <Wave level={speech.level} active={speech.state === 'listening'} height={72} />
-
           <Text
-            numberOfLines={2}
+            numberOfLines={3}
             style={{
               color: speech.interim ? c.ink : c.muted,
-              fontSize: type.h2,
-              fontWeight: '600',
-              textAlign: 'center',
-              minHeight: 52,
-              marginTop: space.lg,
-              lineHeight: 30,
+              fontSize: 20, fontWeight: '700', textAlign: 'center', minHeight: 56,
+              marginTop: 22, lineHeight: 28,
             }}
           >
             {speech.interim || (speech.state === 'listening' ? '…' : 'مستني الصوت')}
           </Text>
 
-          <Text style={{ color: c.muted, fontSize: 11, textAlign: 'center', marginTop: space.xs }}>
-            {`محرك التعرف: ${speech.engine === 'on-device' ? 'على الجهاز' : speech.engine === 'online' ? 'خدمة النظام (نت)' : '—'}`}
-            {speech.restarts > 0 ? ` · أعاد ${speech.restarts}` : ''}
-          </Text>
+          {(() => {
+            const live = speech.interim.trim();
+            if (!live) return null;
+            const parsed = parseSpoken(live, state.categories, todayISO());
+            const catName = parsed.categoryId
+              ? (state.categories.find((x) => x.id === parsed.categoryId)?.name ?? '')
+              : '';
+            const amt = parsed.amount ? fmt(Math.round(parsed.amount * 100)) : '';
+            if (!catName && !amt) return null;
+            return (
+              <View
+                style={{
+                  alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 8,
+                  paddingHorizontal: 18, height: 44, borderRadius: 999, marginTop: 18,
+                  backgroundColor: dark ? 'rgba(255,255,255,0.10)' : 'rgba(255,255,255,0.85)',
+                  borderWidth: 1, borderColor: dark ? 'rgba(255,255,255,0.14)' : 'rgba(255,255,255,0.9)',
+                }}
+              >
+                {catName ? <Text style={{ color: c.ink, fontSize: 13.5, fontWeight: '600' }}>{catName}</Text> : null}
+                {catName && amt ? <Text style={{ color: c.muted, fontSize: 13 }}>·</Text> : null}
+                {amt ? (
+                  <Text style={{ color: c.ink, fontSize: 13.5, fontWeight: '700', writingDirection: 'ltr' }}>
+                    {`${amt} ${curSym(state.settings.currency)}`}
+                  </Text>
+                ) : null}
+                <Text style={{ color: c.muted, fontSize: 13 }}>·</Text>
+                <Text style={{ color: c.muted, fontSize: 13 }}>هيتسجّل</Text>
+              </View>
+            );
+          })()}
+
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 16 }}>
+            <View style={{ width: 5, height: 5, borderRadius: 999, backgroundColor: c.ink, opacity: 0.5 }} />
+            <Text style={{ color: c.muted, fontSize: 11 }}>
+              {`محرك التعرف: ${speech.engine === 'on-device' ? 'على الجهاز' : speech.engine === 'online' ? 'خدمة النظام (نت)' : '—'}`}
+              {speech.restarts > 0 ? ` · أعاد ${speech.restarts}` : ''}
+            </Text>
+          </View>
 
           <View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.xl }}>
             <View style={{ flex: 1 }}>
