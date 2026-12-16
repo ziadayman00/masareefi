@@ -83,91 +83,62 @@ const TAB_LABELS: { id: TabId; label: string; icon: keyof typeof Ionicons.glyphM
  * الزجاج هنا مسموح لأنه تحكم — الكروت فضلت سطح صلب.
  */
 export function TabBar({
-  tab, onChange, onMic, showMic, micActive,
+  tab, onChange,
 }: {
   tab: TabId | 'settings';
   onChange: (t: TabId) => void;
-  onMic: () => void;
-  showMic: boolean;
+  onMic?: () => void;
+  showMic?: boolean;
   micActive?: boolean;
 }) {
-  const { c, space, type, radius } = useTheme();
-  const insets = useSafeAreaInsets();
-
-  const tabButton = (t: (typeof TAB_LABELS)[number]) => {
-    const on = tab === t.id;
-    return (
-      <Pressable
-        key={t.id}
-        onPress={() => {
-          if (!on) haptic.select();
-          onChange(t.id);
-        }}
-        accessibilityRole="tab"
-        accessibilityState={{ selected: on }}
-        style={{ flex: 1, minHeight: 58, alignItems: 'center', justifyContent: 'center', gap: 3 }}
-      >
-        <Ionicons name={t.icon} size={21} color={on ? c.accent : c.muted} />
-        <Text style={{ color: on ? c.accent : c.muted, fontSize: 11, fontWeight: on ? '700' : '600' }}>
-          {t.label}
-        </Text>
-      </Pressable>
-    );
-  };
-
+  /* التصميم المعتمد: شريط مسطّح، 4 أيقونات بس، النشط مليان، والخامل 34% */
+  const { c, dark } = useTheme();
+  const items: { id: TabId; icon: keyof typeof Ionicons.glyphMap; on: keyof typeof Ionicons.glyphMap }[] = [
+    { id: 'home', icon: 'home-outline', on: 'home' },
+    { id: 'tx', icon: 'swap-horizontal-outline', on: 'swap-horizontal' },
+    { id: 'budget', icon: 'bar-chart-outline', on: 'bar-chart' },
+    { id: 'goals', icon: 'ellipse-outline', on: 'ellipse' },
+  ];
   return (
-    <View style={{ paddingHorizontal: 14, paddingBottom: insets.bottom + 8, paddingTop: 6, backgroundColor: c.page }}>
-      <LiquidGlass corner={radius.xl} intensity={34}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.xs }}>
-          {tabButton(TAB_LABELS[0])}
-          {tabButton(TAB_LABELS[1])}
-          {showMic ? (
-            <Pressable
-              onPress={() => {
-                haptic.mic();
-                onMic();
-              }}
-              accessibilityRole="button"
-              accessibilityLabel="سجّل بالصوت"
-              style={({ pressed }) => ({
-                width: 56,
-                height: 56,
-                borderRadius: radius.pill,
-                marginHorizontal: space.xs,
-                transform: [{ scale: pressed ? 0.93 : 1 }],
-                shadowColor: '#0E232A',
-                shadowOpacity: 0.35,
-                shadowRadius: 10,
-                shadowOffset: { width: 0, height: 5 },
-                elevation: 6,
-              })}
-            >
-              <LinearGradient
-                colors={micActive ? [c.accentInk, c.heroBottom] : [c.heroTop, c.heroBottom]}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={{ flex: 1, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' }}
-              >
-                <LinearGradient
-                  pointerEvents="none"
-                  colors={['rgba(255,255,255,0.4)', 'rgba(255,255,255,0)']}
-                  style={{ position: 'absolute', top: 0, left: 8, right: 8, height: 1 }}
-                />
-                <Ionicons name="mic-outline" size={24} color={c.heroInk} />
-              </LinearGradient>
-            </Pressable>
-          ) : (
-            <View style={{ width: 56 + space.xs * 2 }} />
-          )}
-          {tabButton(TAB_LABELS[2])}
-          {tabButton(TAB_LABELS[3])}
-        </View>
-      </LiquidGlass>
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-around',
+        paddingTop: 12,
+        paddingBottom: 8,
+        borderTopWidth: 1,
+        borderTopColor: dark ? 'rgba(255,255,255,0.10)' : 'rgba(11,13,12,0.08)',
+        backgroundColor: dark ? 'rgba(10,14,12,0.92)' : 'rgba(241,242,239,0.94)',
+      }}
+    >
+      {items.map((it) => {
+        const active = tab === it.id;
+        return (
+          <Pressable
+            key={it.id}
+            onPress={() => {
+              haptic.select();
+              onChange(it.id);
+            }}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: active }}
+            accessibilityLabel={it.id}
+            style={{ flex: 1, alignItems: 'center', justifyContent: 'center', height: 44 }}
+          >
+            <Ionicons
+              name={active ? it.on : it.icon}
+              size={24}
+              color={active ? c.ink : c.muted}
+              style={{ opacity: active ? 1 : 0.34 }}
+            />
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
 
-/** تنقّل الشهر: سهمين واسم الشهر وتحتهم المدى */
 export function MonthBar({
   label, sub, onPrev, onNext, title,
 }: { label: string; sub?: string; onPrev: () => void; onNext: () => void; title?: string }) {

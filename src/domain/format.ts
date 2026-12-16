@@ -11,7 +11,8 @@ const NF0 = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 
 /** 12345 (قرش) -> "123.45" */
 export function fmt(minor: number): string {
-  return NF.format((Number(minor) || 0) / 100);
+  /* الجنيه بالكامل، بدون كسور — زي التصميم المعتمد */
+  return NF0.format(Math.round((Number(minor) || 0) / 100));
 }
 
 /** للأعداد: عمليات، تصنيفات، أهداف */

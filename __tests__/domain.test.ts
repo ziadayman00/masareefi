@@ -21,9 +21,9 @@ function tx(over: Partial<Transaction> = {}): Transaction {
 }
 
 describe('تنسيق الأرقام', () => {
-  it('fmt بيحوّل القروش لجنيه بمنزلتين', () => {
-    expect(fmt(123456)).toBe('1,234.56');
-    expect(fmt(0)).toBe('0.00');
+  it('fmt بيحوّل القروش لجنيه بالكامل بدون كسور', () => {
+    expect(fmt(123456)).toBe('1,235');
+    expect(fmt(0)).toBe('0');
   });
 
   it('fmtInput بيسيب الرقم من غير كسور', () => {

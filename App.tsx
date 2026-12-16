@@ -181,20 +181,7 @@ function Shell() {
       <StatusBar style={dark ? 'light' : 'dark'} />
       <BackdropContext.Provider value={contentRef}>
       <SafeAreaView ref={contentRef} edges={['top']} collapsable={false} style={{ flex: 1, backgroundColor: c.page }}>
-        <Header
-          title={
-            screen === 'home' ? 'مصاريفي'
-              : screen === 'tx' ? 'العمليات'
-                : screen === 'budget' ? 'الميزانية'
-                  : screen === 'goals' ? 'التحويش'
-                    : 'الإعدادات'
-          }
-          subtitle={headerSub()}
-          status={status}
-          actionIcon={screen === 'settings' ? 'chevron-back' : 'settings-outline'}
-          actionLabel={screen === 'settings' ? 'رجوع' : 'الإعدادات'}
-          onAction={() => goTo(screen === 'settings' ? 'home' : 'settings')}
-        />
+        {null /* الهيدر القديم اتشال: كل شاشة عندها عنوانها */}
         <View style={{ flex: 1 }}>{screenView()}</View>
         <TabBar
           tab={screen}

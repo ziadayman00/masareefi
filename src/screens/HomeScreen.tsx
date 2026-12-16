@@ -83,8 +83,9 @@ export function HomeScreen({
   const days = periodDays(period, state.settings.monthStart);
   const sym = curSym(state.settings.currency);
 
+  /* التحويش مش مصروف: مش بينافس على الهيرو */
   const ranked = Object.entries(byCat)
-    .filter(([, v]) => v > 0)
+    .filter(([cid, v]) => v > 0 && cid !== 'c-tahweesh')
     .sort((a, b) => b[1] - a[1]);
   const spent = ranked.reduce((s, [, v]) => s + v, 0);
   const top = ranked[0];
@@ -95,6 +96,7 @@ export function HomeScreen({
 
   return (
     <ScrollView
+      style={{ flex: 1 }}
       showsVerticalScrollIndicator={false}
       contentContainerStyle={{ paddingBottom: 120 }}
     >
@@ -156,7 +158,6 @@ export function HomeScreen({
               fontSize: top ? 62 : 40,
               fontWeight: '800',
               letterSpacing: -1.5,
-              writingDirection: 'ltr',
               lineHeight: 70,
             }}
           >
@@ -171,7 +172,7 @@ export function HomeScreen({
       {/* الأزرار */}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 28 }}>
         <Circle icon="bar-chart-outline" label="الميزانية" onPress={() => goTo('budget')} />
-        <Circle icon="ellipse-outline" label="التحويش" onPress={() => goTo('goals')} />
+        <Circle icon="radio-button-on" label="التحويش" onPress={() => goTo('goals')} />
         <Circle icon="mic-outline" label="سجّل بالصوت" onPress={onVoice} />
         <Pressable
           onPress={() => {
@@ -232,7 +233,6 @@ export function HomeScreen({
                   fontSize: 15.5,
                   fontWeight: '700',
                   marginStart: 'auto',
-                  writingDirection: 'ltr',
                 }}
               >
                 {fmt(v)}
