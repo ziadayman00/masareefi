@@ -71,13 +71,12 @@ export function Gam3eyatScreen({ onAdd }: { onAdd: () => void }) {
         </View>
       ) : (
         <>
-          <View style={{ alignItems: 'center', marginTop: 34 }}>
+          <View style={{ alignItems: 'center', marginTop: 24 }}>
             <Text style={{ color: c.muted, fontSize: 12.5 }}>
               {st.myTurnNow ? 'الدور عليك الشهر ده' : `دورك في ${monthLabel(st.myTurnMonth)}`}
             </Text>
             <Text style={{ color: c.ink, fontSize: 22, fontWeight: '700', marginTop: 8 }}>{mine.name}</Text>
             <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, marginTop: 2 }}>
-              <Text style={{ color: c.muted, fontSize: 15, fontWeight: '600' }}>{sym}</Text>
               <Text
                 style={{
                   color: c.ink, fontSize: 62, fontWeight: '800', letterSpacing: -1.5,
@@ -86,13 +85,13 @@ export function Gam3eyatScreen({ onAdd }: { onAdd: () => void }) {
               >
                 {fmt(st.pot)}
               </Text>
+              <Text style={{ color: c.muted, fontSize: 15, fontWeight: '600' }}>{sym}</Text>
             </View>
           </View>
 
           <View
             style={{
-              alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 8,
-              paddingHorizontal: 18, height: 44, borderRadius: 999, marginTop: 18, ...glass,
+              alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 14,
             }}
           >
             <Text style={{ color: c.ink, fontSize: 13, fontWeight: '600' }}>
@@ -107,8 +106,8 @@ export function Gam3eyatScreen({ onAdd }: { onAdd: () => void }) {
           </View>
 
           {/* دواير الأعضاء */}
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 22 }}>
-            {mine.members.map((m, i) => (
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 18 }}>
+            {mine.members.map((m, i) => ({ m, i })).reverse().map(({ m, i }) => (
               <View key={`${m}-${i}`} style={{ alignItems: 'center', width: 56 }}>
                 <View
                   style={{
@@ -140,12 +139,12 @@ export function Gam3eyatScreen({ onAdd }: { onAdd: () => void }) {
             ))}
           </View>
 
-          <View style={{ flexDirection: 'row', alignItems: 'flex-start', marginTop: 18 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-start', marginTop: 16 }}>
             <View style={{ flex: 1, paddingStart: 0 }}>
-              <Text numberOfLines={1} style={{ color: c.ink, fontSize: 19, fontWeight: '800' }}>
-                {st.nextDueMonth ? monthLabel(st.nextDueMonth) : 'خلصت'}
+              <Text numberOfLines={1} style={{ color: c.ink, fontSize: 19, fontWeight: '800', writingDirection: 'ltr' }}>
+                {fmt(st.paidCount * mine.installment)}
               </Text>
-              <Text style={{ color: c.muted, fontSize: 12, marginTop: 3 }}>القسط الجاي</Text>
+              <Text style={{ color: c.muted, fontSize: 12, marginTop: 3 }}>اتحوّش</Text>
             </View>
             <View style={{ width: 1, alignSelf: 'stretch', backgroundColor: c.line }} />
             <View style={{ flex: 1, alignItems: 'center' }}>
@@ -156,10 +155,10 @@ export function Gam3eyatScreen({ onAdd }: { onAdd: () => void }) {
             </View>
             <View style={{ width: 1, alignSelf: 'stretch', backgroundColor: c.line }} />
             <View style={{ flex: 1, alignItems: 'flex-end' }}>
-              <Text numberOfLines={1} style={{ color: c.ink, fontSize: 19, fontWeight: '800', writingDirection: 'ltr' }}>
-                {fmt(st.paidCount * mine.installment)}
+              <Text numberOfLines={1} style={{ color: c.ink, fontSize: 19, fontWeight: '800' }}>
+                {st.nextDueMonth ? monthLabel(st.nextDueMonth) : 'خلصت'}
               </Text>
-              <Text style={{ color: c.muted, fontSize: 12, marginTop: 3 }}>اتحوّش</Text>
+              <Text style={{ color: c.muted, fontSize: 12, marginTop: 3 }}>القسط الجاي</Text>
             </View>
           </View>
 
