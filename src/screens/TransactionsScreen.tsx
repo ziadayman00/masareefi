@@ -111,11 +111,11 @@ export function TransactionsScreen({
                   flexDirection: 'row',
                   alignItems: 'center',
                   gap: 12,
-                  paddingVertical: 16,
+                  paddingVertical: 10,
                   opacity: pressed ? 0.65 : 1,
                 })}
               >
-                <CatChip categoryId={tx.categoryId} icon={categoryIcon(tx.categoryId)} size={46} />
+                <CatChip categoryId={tx.categoryId} icon={categoryIcon(tx.categoryId)} size={38} />
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text numberOfLines={1} style={{ color: c.ink, fontSize: 15.5, fontWeight: '600' }}>
                     {tx.note || categoryName(state, tx.categoryId)}
@@ -124,7 +124,7 @@ export function TransactionsScreen({
                     {categoryName(state, tx.categoryId)}
                   </Text>
                 </View>
-                <Text style={{ color: c.ink, fontSize: 16, fontWeight: '700', writingDirection: 'ltr' }}>
+                <Text style={{ color: c.ink, fontSize: 16, fontWeight: '600', writingDirection: 'ltr' }}>
                   {tx.type === 'income' ? '+' : '−'}{fmt(tx.amount)}
                 </Text>
               </Pressable>

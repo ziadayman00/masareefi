@@ -282,12 +282,12 @@ export function HomeScreen({
               flexDirection: 'row',
               alignItems: 'center',
               gap: 12,
-              paddingVertical: 14,
+              paddingVertical: 10,
               borderTopWidth: i === 0 ? 0 : 1,
               borderTopColor: c.line,
             }}
           >
-            <CatChip categoryId={tx.categoryId} icon={categoryIcon(tx.categoryId)} size={46} />
+            <CatChip categoryId={tx.categoryId} icon={categoryIcon(tx.categoryId)} size={38} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text numberOfLines={1} style={{ color: c.ink, fontSize: 15.5, fontWeight: '600' }}>
                 {tx.note || categoryName(state, tx.categoryId)}
