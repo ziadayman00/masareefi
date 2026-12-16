@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
@@ -15,6 +15,7 @@ import { VoiceSheet } from './src/voice/VoiceSheet';
 import { CategoryForm, DepositForm, GoalForm, TransactionForm } from './src/sheets/forms';
 import { exportBackup, importBackup } from './src/backup';
 import { startFrameMonitor } from './src/perf/frames';
+import { BackdropContext } from './src/glass/backdrop';
 import { shiftMonth, thisPeriod } from './src/domain/period';
 import { monthLabel } from './src/domain/format';
 import type { TabId } from './src/domain/types';
@@ -49,6 +50,7 @@ function Themed() {
 function Shell() {
   const { c, dark, space } = useTheme();
   const store = useStore();
+  const contentRef = useRef<React.ComponentRef<typeof View> | null>(null);
   const { state, status, clearStatus, play, showStatus } = store;
 
   const [screen, setScreen] = useState<Screen>('home');
@@ -167,7 +169,8 @@ function Shell() {
   return (
     <View style={{ flex: 1, backgroundColor: c.page }}>
       <StatusBar style={dark ? 'light' : 'dark'} />
-      <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: c.page }}>
+      <BackdropContext.Provider value={contentRef}>
+      <SafeAreaView ref={contentRef} edges={['top']} collapsable={false} style={{ flex: 1, backgroundColor: c.page }}>
         <Header
           title={
             screen === 'home' ? 'مصاريفي'
@@ -191,6 +194,7 @@ function Shell() {
           micActive={voiceOpen}
         />
       </SafeAreaView>
+      </BackdropContext.Provider>
 
       <VoiceSheet
         visible={voiceOpen}

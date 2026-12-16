@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme';
-import { GlassSurface } from './Glass';
+import { LiquidGlass } from '../glass/LiquidGlass';
 import { haptic } from '../haptics';
 import type { TabId } from '../domain/types';
 
@@ -117,7 +117,7 @@ export function TabBar({
 
   return (
     <View style={{ paddingHorizontal: 14, paddingBottom: insets.bottom + 8, paddingTop: 6, backgroundColor: c.page }}>
-      <GlassSurface corner={radius.xl} intensity={34}>
+      <LiquidGlass corner={radius.xl} intensity={34}>
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.xs }}>
           {tabButton(TAB_LABELS[0])}
           {tabButton(TAB_LABELS[1])}
@@ -162,7 +162,7 @@ export function TabBar({
           {tabButton(TAB_LABELS[2])}
           {tabButton(TAB_LABELS[3])}
         </View>
-      </GlassSurface>
+      </LiquidGlass>
     </View>
   );
 }

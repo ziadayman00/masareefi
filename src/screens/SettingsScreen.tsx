@@ -9,7 +9,9 @@ import { APP_VERSION, CURRENCIES } from '../domain/defaults';
 import { fmtCount } from '../domain/format';
 import { dayLabel } from '../domain/format';
 import { usePerf, retryBlur } from '../perf/frames';
-import { blurHardwareSupported } from '../components/Glass';
+import { blurHardwareSupported } from '../glass/LiquidGlass';
+import { subscribeGlass, tierLabel } from '../glass/diag';
+import type { GlassDiag } from '../glass/diag';
 import type { CurrencyCode, ThemePref } from '../domain/types';
 
 export function SettingsScreen({
@@ -25,6 +27,8 @@ export function SettingsScreen({
   const { state, updateSettings, setTheme, toggleCategoryArchived, play, storageOk } = useStore();
   const s = state.settings;
   const perf = usePerf();
+  const [glass, setGlass] = React.useState<GlassDiag | null>(null);
+  React.useEffect(() => subscribeGlass(setGlass), []);
 
   const bytes = JSON.stringify(state).length;
   const currencies = Object.keys(CURRENCIES) as CurrencyCode[];
@@ -314,7 +318,11 @@ export function SettingsScreen({
           {[
             ['الفريمات دلوقتي', perf.fps ? `${perf.fps} في التانية` : 'لسه بيقيس'],
             ['أسوأ ٥٪ من الفريمات', perf.p95 ? `${perf.p95} مللي` : '—'],
-            ['البلور', !blurHardwareSupported ? 'الجهاز مش بيدعمه' : perf.blurAllowed ? 'حقيقي وشغال' : 'نزل لسطح ثابت'],
+            ['مسار الزجاج', glass ? tierLabel(glass.tier) : '—'],
+            ['شيدر الإزاحة', glass?.shaderOk ? 'اتترجم على الجهاز' : glass?.shaderError ? `فشل: ${glass.shaderError.slice(0, 40)}` : '—'],
+            ['بلور النظام', blurHardwareSupported ? 'مدعوم' : `مش مدعوم (أندرويد ${glass?.android ?? '?'} أقل من 12)`],
+            ['آخر التقاط للخلفية', glass?.captureOk ? `${glass.captureMs} مللي · ${Math.round((glass.captureBytes ?? 0) / 1024)} كيلو · ${glass.captures} مرة` : glass?.captureFails ? `فشل ${glass.captureFails} مرة` : 'لسه'],
+            ['التراجع التلقائي', perf.blurAllowed ? 'البلور شغال' : 'نزل لسطح ثابت'],
           ].map(([k, v], i) => (
             <View
               key={k}

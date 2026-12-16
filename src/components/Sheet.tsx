@@ -5,7 +5,8 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme';
 import { Button } from '../ui';
-import { GlassSurface } from './Glass';
+import { LiquidGlass } from '../glass/LiquidGlass';
+import { useBackdrop } from '../glass/backdrop';
 import { haptic } from '../haptics';
 
 /**
@@ -13,7 +14,7 @@ import { haptic } from '../haptics';
  * لوحده، وفوتر بيحجز مساحته. الحركة سبرينج مش انزلاق خطي.
  */
 export function Sheet({
-  visible, onClose, children, footer, title, subtitle,
+  visible, onClose, children, footer, title, subtitle, backdrop,
 }: {
   visible: boolean;
   onClose: () => void;
@@ -21,10 +22,14 @@ export function Sheet({
   footer?: React.ReactNode;
   title?: string;
   subtitle?: string;
+  /** الشاشة اللي ورا الشيت — بتتصوّر عشان الشيدر يزح بكسلاتها */
+  backdrop?: React.RefObject<React.ComponentRef<typeof View> | null>;
 }) {
   const { c, space, radius, type } = useTheme();
   const insets = useSafeAreaInsets();
   const anim = useRef(new Animated.Value(0)).current;
+  const ctxBackdrop = useBackdrop();
+  const shot = backdrop ?? ctxBackdrop;
 
   useEffect(() => {
     if (visible) {
@@ -48,7 +53,7 @@ export function Sheet({
         <Pressable style={{ flex: 1 }} onPress={onClose} accessibilityLabel="إغلاق" />
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <Animated.View style={{ transform: [{ translateY }], opacity: anim }}>
-            <GlassSurface corner={radius.xl} intensity={30} topOnly>
+            <LiquidGlass corner={radius.xl} intensity={30} captureTarget={visible ? shot : undefined} captureKey={visible ? String(visible) : 'closed'}>
               <View style={{ maxHeight: '92%' }}>
                 <View style={{ paddingHorizontal: space.xl, paddingTop: space.md }}>
                   <View
@@ -107,7 +112,7 @@ export function Sheet({
                   <View style={{ height: space.lg + insets.bottom }} />
                 )}
               </View>
-            </GlassSurface>
+            </LiquidGlass>
           </Animated.View>
         </KeyboardAvoidingView>
       </View>
