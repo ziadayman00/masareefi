@@ -224,17 +224,15 @@ export function Chip({
 export function Segmented<T extends string>({
   options, value, onChange,
 }: { options: { value: T; label: string }[]; value: T; onChange: (v: T) => void }) {
-  const { c, radius, space, type } = useTheme();
+  const { c, radius, space, type, dark } = useTheme();
   return (
     <View
       style={{
         flexDirection: 'row',
-        padding: space.xs,
-        gap: space.xs,
-        backgroundColor: c.surface2,
-        borderWidth: StyleSheet.hairlineWidth,
-        borderColor: c.line,
-        borderRadius: radius.md,
+        padding: 3,
+        gap: 3,
+        backgroundColor: dark ? 'rgba(255,255,255,0.06)' : 'rgba(11,13,12,0.045)',
+        borderRadius: 999,
       }}
     >
       {options.map((o) => {
@@ -245,14 +243,23 @@ export function Segmented<T extends string>({
             onPress={() => onChange(o.value)}
             style={{
               flex: 1,
-              minHeight: 42,
-              borderRadius: radius.sm,
+              minHeight: 40,
+              borderRadius: 999,
               alignItems: 'center',
               justifyContent: 'center',
-              backgroundColor: on ? c.surface : 'transparent',
+              backgroundColor: on ? (dark ? 'rgba(255,255,255,0.12)' : '#FFFFFF') : 'transparent',
             }}
           >
-            <Text style={{ color: on ? c.ink : c.ink2, fontSize: type.small, fontWeight: '600' }}>{o.label}</Text>
+            <Text
+              style={{
+                color: on ? c.ink : c.ink2,
+                fontSize: type.small,
+                fontWeight: on ? '700' : '600',
+                opacity: on ? 1 : 0.7,
+              }}
+            >
+              {o.label}
+            </Text>
           </Pressable>
         );
       })}
