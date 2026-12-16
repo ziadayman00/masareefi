@@ -9,6 +9,7 @@ import { useTheme } from '../theme';
 import { useStore } from '../store';
 import { haptic } from '../haptics';
 import { useSpeech } from './useSpeech';
+import { useOnline } from './useOnline';
 import { applyVoiceEdit, parseSpoken } from '../domain/parse';
 import { Wave } from './Wave';
 import { curSym, dayLabel, fmt, fmtInput, isoOf, parseISO, toMinor, todayISO } from '../domain/format';
@@ -93,6 +94,10 @@ export function VoiceSheet({
   // للفحص البصري على الويب فقط: forceListen=1 يخلينا على شاشة الاستماع
   const forceListen = Platform.OS === 'web' && typeof window !== 'undefined'
     && new URLSearchParams(window.location.search).get('forceListen') === '1';
+
+  /* سطر واحد بس، ولما يكون التعرف محتاج نت فعلاً ومفيش نت */
+  const online = useOnline(speech.engine === 'online');
+  const offlineNote = speech.engine === 'online' && !online && mode === 'listening';
 
   // أي خطأ من التعرف بينقلنا للكتابة على طول
   useEffect(() => {
@@ -189,6 +194,12 @@ export function VoiceSheet({
           >
             {speech.interim || (speech.state === 'listening' ? '…' : 'مستني الصوت')}
           </Text>
+
+          {offlineNote ? (
+            <Text style={{ color: c.muted, fontSize: 12.5, textAlign: 'center', marginTop: 10 }}>
+              مفيش نت. التعرف على الكلام محتاج نت على الجهاز ده، فتقدر تكتب المصروف بدل الصوت.
+            </Text>
+          ) : null}
 
           {(() => {
             const live = speech.interim.trim();
