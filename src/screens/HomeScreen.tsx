@@ -79,7 +79,9 @@ export function HomeScreen({
   const { state } = useStore();
   const list = txsOfPeriod(state, period);
   const t = totals(list);
-  const byCat = spentByCategory(state, period);
+  /* التحويش مبيظهرش في الرئيسية خالص */
+  const byCat: Record<string, number> = { ...spentByCategory(state, period) };
+  delete byCat['c-tahweesh'];
   const days = periodDays(period, state.settings.monthStart);
   const sym = curSym(state.settings.currency);
 
@@ -90,7 +92,7 @@ export function HomeScreen({
   const spent = ranked.reduce((s, [, v]) => s + v, 0);
   const top = ranked[0];
   const topPct = spent > 0 && top ? Math.round((top[1] / spent) * 100) : 0;
-  const avg = days.elapsed > 0 ? Math.round(t.expense / days.elapsed) : 0;
+  const avg = days.elapsed > 0 ? Math.round(spent / days.elapsed) : 0;
   const left = t.income - t.expense;
   const recent = list.slice(0, 2);
 
@@ -158,7 +160,7 @@ export function HomeScreen({
               lineHeight: 70,
             }}
           >
-            {fmt(t.expense)}
+            {fmt(spent)}
           </Text>
         </View>
         <Text style={{ color: c.muted, fontSize: 13, marginTop: 4 }}>
