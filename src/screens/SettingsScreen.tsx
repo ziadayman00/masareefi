@@ -8,6 +8,8 @@ import { useStore } from '../store';
 import { APP_VERSION, CURRENCIES } from '../domain/defaults';
 import { fmtCount } from '../domain/format';
 import { dayLabel } from '../domain/format';
+import { usePerf, retryBlur } from '../perf/frames';
+import { blurHardwareSupported } from '../components/Glass';
 import type { CurrencyCode, ThemePref } from '../domain/types';
 
 export function SettingsScreen({
@@ -22,6 +24,7 @@ export function SettingsScreen({
   const { c, space, type } = useTheme();
   const { state, updateSettings, setTheme, toggleCategoryArchived, play, storageOk } = useStore();
   const s = state.settings;
+  const perf = usePerf();
 
   const bytes = JSON.stringify(state).length;
   const currencies = Object.keys(CURRENCIES) as CurrencyCode[];
@@ -297,6 +300,39 @@ export function SettingsScreen({
             onPress={onWipe}
             style={{ marginVertical: space.lg }}
           />
+        </Card>
+      </View>
+
+      {/* الأداء: القياس اللي التطبيق بيعتمد عليه في قرار البلور */}
+      <View style={{ marginTop: space.xxxl }}>
+        <SectionLabel>الأداء</SectionLabel>
+        <Card>
+          <Text style={{ color: c.muted, fontSize: type.tiny, lineHeight: 22, marginBottom: space.lg }}>
+            التطبيق بيقيس إيقاع الفريمات بنفسه كل ٦٠ فريم. لو البلور الحقيقي نزّل
+            الأداء، بينزل لوحده لسطح ثابت شكله قريب — من غير ما تسأل.
+          </Text>
+          {[
+            ['الفريمات دلوقتي', perf.fps ? `${perf.fps} في التانية` : 'لسه بيقيس'],
+            ['أسوأ ٥٪ من الفريمات', perf.p95 ? `${perf.p95} مللي` : '—'],
+            ['البلور', !blurHardwareSupported ? 'الجهاز مش بيدعمه' : perf.blurAllowed ? 'حقيقي وشغال' : 'نزل لسطح ثابت'],
+          ].map(([k, v], i) => (
+            <View
+              key={k}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                minHeight: 52,
+                borderTopWidth: i === 0 ? 0 : 1,
+                borderTopColor: c.line,
+              }}
+            >
+              <Text style={{ flex: 1, color: c.ink, fontSize: type.small, fontWeight: '600' }}>{k}</Text>
+              <Text style={{ color: c.ink2, fontSize: type.small, fontWeight: '700', writingDirection: 'rtl' }}>{v}</Text>
+            </View>
+          ))}
+          {blurHardwareSupported && !perf.blurAllowed ? (
+            <Button title="جرّب البلور تاني" small block onPress={() => retryBlur()} style={{ marginTop: space.md }} />
+          ) : null}
         </Card>
       </View>
 

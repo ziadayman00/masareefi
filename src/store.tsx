@@ -2,6 +2,7 @@ import React, {
   createContext, useCallback, useContext, useEffect, useMemo, useRef, useState,
 } from 'react';
 import { playCue } from './audio';
+import { haptic } from './haptics';
 import type { Cue } from './audio';
 import { defaultState, newId } from './domain/defaults';
 import { loadState, saveState } from './domain/storage';
@@ -125,6 +126,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const play = useCallback(
     (cue: Cue) => {
       playCue(cue, { enabled: state.settings.sound, volume: state.settings.volume });
+      /* الهابتك مربوط بنفس المعنى اللي الصوت بيقول عليه، مش بكل لمسة */
+      if (cue === 'save') haptic.success();
+      else if (cue === 'error') haptic.error();
+      else if (cue === 'nav') haptic.select();
     },
     [state.settings.sound, state.settings.volume],
   );

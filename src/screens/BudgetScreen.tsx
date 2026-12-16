@@ -1,8 +1,9 @@
 import React from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { useTheme } from '../theme';
-import { Button, Card, Input, Meter, SectionLabel } from '../ui';
+import { Button, Card, CatChip, HeroCard, Input, Meter, SectionLabel } from '../ui';
 import { MonthBar } from '../components/Chrome';
+import { categoryIcon } from '../domain/icons';
 import { useStore } from '../store';
 import { curSym, fmt, fmtInput, monthLabel, toMinor } from '../domain/format';
 import { periodRangeLabel, shiftMonth, thisPeriod } from '../domain/period';
@@ -11,7 +12,7 @@ import { activeCategories, spentByCategory } from '../domain/selectors';
 export function BudgetScreen({
   period, onPrev, onNext,
 }: { period: string; onPrev: () => void; onNext: () => void }) {
-  const { c, space, type } = useTheme();
+  const { c, space, type, cat: catColor } = useTheme();
   const { state, setBudget, copyBudget, play } = useStore();
   const budgets = state.budgets[period] ?? {};
   const byCat = spentByCategory(state, period);
@@ -38,47 +39,64 @@ export function BudgetScreen({
     <ScrollView contentContainerStyle={{ paddingHorizontal: space.xl, paddingBottom: space.xxxl }}>
       <MonthBar label={monthLabel(period)} sub={sub} onPrev={onPrev} onNext={onNext} />
 
-      <Card style={{ marginTop: space.md, paddingVertical: space.xxl }}>
+      <HeroCard style={{ marginTop: space.md }}>
         {budgetTotal > 0 ? (
           <>
-            <Text style={{ color: c.muted, fontSize: type.small }}>
+            <Text style={{ color: c.heroInkDim, fontSize: type.small }}>
               {over ? 'زيادة عن الميزانية' : 'فاضل من الميزانية'}
             </Text>
-            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, marginTop: space.sm }}>
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, marginTop: space.xs }}>
               <Text
                 style={{
-                  color: over ? c.danger : c.ink,
-                  fontSize: 40,
+                  color: c.heroInk,
+                  fontSize: 38,
                   fontWeight: '700',
                   writingDirection: 'ltr',
                 }}
               >
                 {fmt(Math.abs(left))}
               </Text>
-              <Text style={{ color: c.muted, fontSize: type.small, fontWeight: '600' }}>
+              <Text style={{ color: c.heroInkDim, fontSize: type.small, fontWeight: '600' }}>
                 {curSym(state.settings.currency)}
               </Text>
             </View>
-            <Meter pct={pct} over={over} />
+            <View
+              style={{
+                height: 8,
+                borderRadius: 999,
+                backgroundColor: 'rgba(255,255,255,0.22)',
+                overflow: 'hidden',
+                marginTop: space.lg,
+              }}
+            >
+              <View
+                style={{
+                  width: `${Math.max(2, pct)}%`,
+                  height: '100%',
+                  borderRadius: 999,
+                  backgroundColor: c.heroInk,
+                }}
+              />
+            </View>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: space.sm }}>
-              <Text style={{ color: c.ink2, fontSize: type.tiny, writingDirection: 'ltr' }}>
+              <Text style={{ color: c.heroInkDim, fontSize: type.tiny, writingDirection: 'ltr' }}>
                 {`${fmt(spentBudgeted)} / ${fmt(budgetTotal)}`}
               </Text>
-              <Text style={{ color: c.muted, fontSize: type.tiny }}>{pct}%</Text>
+              <Text style={{ color: c.heroInk, fontSize: type.tiny, fontWeight: '700' }}>{pct}%</Text>
             </View>
           </>
         ) : (
           <>
-            <Text style={{ color: c.muted, fontSize: type.small }}>{`ميزانية ${monthLabel(period)}`}</Text>
-            <Text style={{ color: c.muted, fontSize: 26, fontWeight: '600', marginTop: space.sm }}>
+            <Text style={{ color: c.heroInkDim, fontSize: type.small }}>{`ميزانية ${monthLabel(period)}`}</Text>
+            <Text style={{ color: c.heroInk, fontSize: 26, fontWeight: '700', marginTop: space.sm }}>
               مفيش سقوف لسه
             </Text>
-            <Text style={{ color: c.muted, fontSize: type.tiny, marginTop: space.md, lineHeight: 22 }}>
+            <Text style={{ color: c.heroInkDim, fontSize: type.tiny, marginTop: space.md, lineHeight: 22 }}>
               اكتب سقف لكل تصنيف تحت. الأرقام بتتحفظ لوحدها، وكل شهر ميزانيته لوحده.
             </Text>
           </>
         )}
-      </Card>
+      </HeroCard>
 
       <View style={{ marginTop: space.xxxl }}>
         <SectionLabel>السقف لكل تصنيف</SectionLabel>
@@ -98,6 +116,7 @@ export function BudgetScreen({
                 }}
               >
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+                  <CatChip categoryId={cat.id} icon={categoryIcon(cat.id)} size={34} />
                   <Text numberOfLines={1} style={{ flex: 1, color: c.ink, fontSize: type.bodySm, fontWeight: '600' }}>
                     {cat.name}
                   </Text>
@@ -116,7 +135,7 @@ export function BudgetScreen({
                 </View>
                 {cap > 0 ? (
                   <>
-                    <Meter pct={p} over={isOver} thin />
+                    <Meter pct={p} over={isOver} thin color={catColor(cat.id)} />
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: space.sm }}>
                       <Text style={{ color: c.muted, fontSize: type.tiny, writingDirection: 'ltr' }}>
                         {`صرفت ${fmt(spent)}`}

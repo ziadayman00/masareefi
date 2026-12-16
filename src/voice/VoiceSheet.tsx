@@ -6,6 +6,7 @@ import { DateStepper } from '../components/Chrome';
 import { Button, Chip, Field, Input, Segmented } from '../ui';
 import { useTheme } from '../theme';
 import { useStore } from '../store';
+import { haptic } from '../haptics';
 import { useSpeech } from './useSpeech';
 import { parseSpoken } from '../domain/parse';
 import { curSym, dayLabel, fmt, fmtInput, isoOf, parseISO, toMinor, todayISO } from '../domain/format';
@@ -61,6 +62,8 @@ export function VoiceSheet({
     setMode('confirm');
     setError('');
     play('stop');
+    /* كارت التأكيد ظهر: نبضة نجاح */
+    haptic.success();
   };
 
   const begin = async () => {

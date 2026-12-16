@@ -14,6 +14,7 @@ import { SettingsScreen } from './src/screens/SettingsScreen';
 import { VoiceSheet } from './src/voice/VoiceSheet';
 import { CategoryForm, DepositForm, GoalForm, TransactionForm } from './src/sheets/forms';
 import { exportBackup, importBackup } from './src/backup';
+import { startFrameMonitor } from './src/perf/frames';
 import { shiftMonth, thisPeriod } from './src/domain/period';
 import { monthLabel } from './src/domain/format';
 import type { TabId } from './src/domain/types';
@@ -21,6 +22,11 @@ import type { TabId } from './src/domain/types';
 type Screen = TabId | 'settings';
 
 export default function App() {
+  /* بنبدأ قياس الفريمات بدري عشان الزجاج يقرر لوحده لو نزل للسطح الثابت */
+  useEffect(() => {
+    startFrameMonitor();
+  }, []);
+
   return (
     <SafeAreaProvider>
       <StoreProvider>

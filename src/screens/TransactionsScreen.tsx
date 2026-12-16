@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useTheme } from '../theme';
-import { Button, Card, Chip, EmptyState, SectionLabel } from '../ui';
+import { Button, Card, CatChip, CatDot, Chip, EmptyState, SectionLabel } from '../ui';
 import { MonthBar } from '../components/Chrome';
 import { useStore } from '../store';
 import { curSym, dayLabel, fmt, monthLabel } from '../domain/format';
 import { periodRangeLabel, thisPeriod } from '../domain/period';
 import { categoryName, totals, txsOfPeriod } from '../domain/selectors';
+import { categoryIcon } from '../domain/icons';
 import type { Transaction } from '../domain/types';
 
 type Filter = 'all' | 'expense' | 'income';
@@ -125,12 +126,16 @@ export function TransactionsScreen({
                           opacity: pressed ? 0.7 : 1,
                         })}
                       >
+                        <CatChip categoryId={tx.categoryId} icon={categoryIcon(tx.categoryId)} size={34} />
                         <View style={{ flex: 1, minWidth: 0 }}>
-                          <Text numberOfLines={1} style={{ color: c.ink, fontSize: type.bodySm, fontWeight: '600' }}>
-                            {categoryName(state, tx.categoryId)}
-                          </Text>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                            <CatDot categoryId={tx.categoryId} size={7} />
+                            <Text numberOfLines={1} style={{ color: c.ink, fontSize: type.bodySm, fontWeight: '600' }}>
+                              {categoryName(state, tx.categoryId)}
+                            </Text>
+                          </View>
                           {tx.note ? (
-                            <Text numberOfLines={1} style={{ color: c.muted, fontSize: type.tiny, marginTop: 1 }}>
+                            <Text numberOfLines={1} style={{ color: c.muted, fontSize: type.tiny, marginTop: 2 }}>
                               {tx.note}
                             </Text>
                           ) : null}

@@ -1,8 +1,11 @@
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme';
+import { GlassSurface } from './Glass';
+import { haptic } from '../haptics';
 import type { TabId } from '../domain/types';
 
 /** الهيدر: عنوان، سطر تحته (أو رسالة حالة مكانه)، وزرار واحد على الشمال. */
@@ -26,7 +29,7 @@ export function Header({
         gap: space.md,
         paddingHorizontal: space.xl,
         paddingTop: space.sm,
-        paddingBottom: space.sm,
+        paddingBottom: space.md,
         backgroundColor: c.page,
       }}
     >
@@ -75,7 +78,10 @@ const TAB_LABELS: { id: TabId; label: string; icon: keyof typeof Ionicons.glyphM
   { id: 'goals', label: 'التحويش', icon: 'ellipse-outline' },
 ];
 
-/** الشريط السفلي: أربع تابات والمايك في النص. الشريط هو اللي بيحجز مساحته. */
+/**
+ * الشريط السفلي: زجاج عايم فوق الورقة، أربع تابات والمايك في النص.
+ * الزجاج هنا مسموح لأنه تحكم — الكروت فضلت سطح صلب.
+ */
 export function TabBar({
   tab, onChange, onMic, showMic, micActive,
 }: {
@@ -93,54 +99,70 @@ export function TabBar({
     return (
       <Pressable
         key={t.id}
-        onPress={() => onChange(t.id)}
+        onPress={() => {
+          if (!on) haptic.select();
+          onChange(t.id);
+        }}
         accessibilityRole="tab"
         accessibilityState={{ selected: on }}
-        style={{ flex: 1, minHeight: 58, alignItems: 'center', justifyContent: 'center', gap: 2 }}
+        style={{ flex: 1, minHeight: 58, alignItems: 'center', justifyContent: 'center', gap: 3 }}
       >
-        <Ionicons name={t.icon} size={22} color={on ? c.accent : c.muted} />
-        <Text style={{ color: on ? c.accent : c.muted, fontSize: 11, fontWeight: '600' }}>{t.label}</Text>
+        <Ionicons name={t.icon} size={21} color={on ? c.accent : c.muted} />
+        <Text style={{ color: on ? c.accent : c.muted, fontSize: 11, fontWeight: on ? '700' : '600' }}>
+          {t.label}
+        </Text>
       </Pressable>
     );
   };
 
   return (
-    <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        backgroundColor: c.surface,
-        borderTopWidth: 1,
-        borderTopColor: c.line,
-        paddingBottom: insets.bottom,
-        paddingHorizontal: space.sm,
-      }}
-    >
-      {tabButton(TAB_LABELS[0])}
-      {tabButton(TAB_LABELS[1])}
-      {showMic ? (
-        <Pressable
-          onPress={onMic}
-          accessibilityRole="button"
-          accessibilityLabel="سجّل بالصوت"
-          style={({ pressed }) => ({
-            width: 52,
-            height: 52,
-            borderRadius: radius.pill,
-            backgroundColor: micActive ? c.accentInk : c.accent,
-            alignItems: 'center',
-            justifyContent: 'center',
-            marginHorizontal: space.sm,
-            transform: [{ scale: pressed ? 0.94 : 1 }],
-          })}
-        >
-          <Ionicons name="mic-outline" size={24} color={c.onAccent} />
-        </Pressable>
-      ) : (
-        <View style={{ width: 52 + space.sm * 2 }} />
-      )}
-      {tabButton(TAB_LABELS[2])}
-      {tabButton(TAB_LABELS[3])}
+    <View style={{ paddingHorizontal: 14, paddingBottom: insets.bottom + 8, paddingTop: 6, backgroundColor: c.page }}>
+      <GlassSurface corner={radius.xl} intensity={34}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.xs }}>
+          {tabButton(TAB_LABELS[0])}
+          {tabButton(TAB_LABELS[1])}
+          {showMic ? (
+            <Pressable
+              onPress={() => {
+                haptic.mic();
+                onMic();
+              }}
+              accessibilityRole="button"
+              accessibilityLabel="سجّل بالصوت"
+              style={({ pressed }) => ({
+                width: 56,
+                height: 56,
+                borderRadius: radius.pill,
+                marginHorizontal: space.xs,
+                transform: [{ scale: pressed ? 0.93 : 1 }],
+                shadowColor: '#04241C',
+                shadowOpacity: 0.35,
+                shadowRadius: 10,
+                shadowOffset: { width: 0, height: 5 },
+                elevation: 6,
+              })}
+            >
+              <LinearGradient
+                colors={micActive ? [c.accentInk, c.heroBottom] : [c.heroTop, c.heroBottom]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={{ flex: 1, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' }}
+              >
+                <LinearGradient
+                  pointerEvents="none"
+                  colors={['rgba(255,255,255,0.4)', 'rgba(255,255,255,0)']}
+                  style={{ position: 'absolute', top: 0, left: 8, right: 8, height: 1 }}
+                />
+                <Ionicons name="mic-outline" size={24} color={c.heroInk} />
+              </LinearGradient>
+            </Pressable>
+          ) : (
+            <View style={{ width: 56 + space.xs * 2 }} />
+          )}
+          {tabButton(TAB_LABELS[2])}
+          {tabButton(TAB_LABELS[3])}
+        </View>
+      </GlassSurface>
     </View>
   );
 }
@@ -153,7 +175,10 @@ export function MonthBar({
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: space.xs }}>
       <Pressable
-        onPress={onPrev}
+        onPress={() => {
+          haptic.tick();
+          onPrev();
+        }}
         accessibilityLabel="الشهر السابق"
         hitSlop={8}
         style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
@@ -165,7 +190,10 @@ export function MonthBar({
         <Text style={{ color: c.muted, fontSize: type.tiny, marginTop: 1 }}>{sub}</Text>
       </View>
       <Pressable
-        onPress={onNext}
+        onPress={() => {
+          haptic.tick();
+          onNext();
+        }}
         accessibilityLabel="الشهر الجاي"
         hitSlop={8}
         style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}

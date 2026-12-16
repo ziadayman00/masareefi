@@ -1,7 +1,7 @@
 import React from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { useTheme } from '../theme';
-import { Button, Card, EmptyState, Meter, SectionLabel } from '../ui';
+import { Button, Card, EmptyState, HeroCard, Meter, SectionLabel } from '../ui';
 import { useStore } from '../store';
 import { arCount, curSym, fmt } from '../domain/format';
 import { goalSaved } from '../domain/selectors';
@@ -13,7 +13,7 @@ export function GoalsScreen({
   onEdit: (id: string) => void;
   onDeposit: (id: string) => void;
 }) {
-  const { c, space, type } = useTheme();
+  const { c, space, type, cat } = useTheme();
   const { state } = useStore();
   const goals = state.goals.filter((g) => !g.archived);
   const savedTotal = goals.reduce((s, g) => s + goalSaved(state, g.id), 0);
@@ -36,24 +36,24 @@ export function GoalsScreen({
 
   return (
     <ScrollView contentContainerStyle={{ paddingHorizontal: space.xl, paddingBottom: space.xxxl }}>
-      <Card style={{ marginTop: space.sm, paddingVertical: space.xxl }}>
-        <Text style={{ color: c.muted, fontSize: type.small }}>
+      <HeroCard style={{ marginTop: space.sm }}>
+        <Text style={{ color: c.heroInkDim, fontSize: type.small }}>
           {`محوّش في ${arCount(goals.length, 'هدف واحد', 'هدفين', 'أهداف')}`}
         </Text>
-        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, marginTop: space.sm }}>
-          <Text style={{ color: c.ink, fontSize: 40, fontWeight: '700', writingDirection: 'ltr' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, marginTop: space.xs }}>
+          <Text style={{ color: c.heroInk, fontSize: 38, fontWeight: '700', writingDirection: 'ltr' }}>
             {fmt(savedTotal)}
           </Text>
-          <Text style={{ color: c.muted, fontSize: type.small, fontWeight: '600' }}>
+          <Text style={{ color: c.heroInkDim, fontSize: type.small, fontWeight: '600' }}>
             {curSym(state.settings.currency)}
           </Text>
         </View>
         {targetTotal > 0 ? (
-          <Text style={{ color: c.muted, fontSize: type.tiny, marginTop: space.sm }}>
+          <Text style={{ color: c.heroInkDim, fontSize: type.tiny, marginTop: space.sm }}>
             {`من ${fmt(targetTotal)} ${curSym(state.settings.currency)} مستهدفة`}
           </Text>
         ) : null}
-      </Card>
+      </HeroCard>
 
       {goals.map((g) => {
         const saved = goalSaved(state, g.id);
@@ -82,7 +82,7 @@ export function GoalsScreen({
               <Text style={{ color: c.muted, fontSize: type.tiny, marginTop: space.sm }}>
                 {g.target ? `من ${fmt(g.target)} ${curSym(state.settings.currency)}` : 'من غير مبلغ محدد'}
               </Text>
-              {g.target ? <Meter pct={pct} /> : null}
+              {g.target ? <Meter pct={pct} color={cat('c-tahweesh')} /> : null}
               <View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.xl }}>
                 <View style={{ flex: 1 }}>
                   <Button title="زوّد فيه" variant="primary" small block onPress={() => onDeposit(g.id)} />

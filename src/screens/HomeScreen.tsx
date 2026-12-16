@@ -1,19 +1,21 @@
 import React from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme';
-import { Button, Card, EmptyState, Meter, SectionLabel } from '../ui';
+import { Button, Card, CatChip, CatDot, EmptyState, HeroCard, Meter, SectionLabel } from '../ui';
 import { MonthBar } from '../components/Chrome';
 import { useStore } from '../store';
 import { arCount, curSym, fmt, monthLabel } from '../domain/format';
 import { periodRangeLabel, thisPeriod } from '../domain/period';
+import { periodDays } from '../domain/periodStats';
+import { categoryIcon } from '../domain/icons';
 import { categoryName, goalSaved, spentByCategory, totals, txsOfPeriod } from '../domain/selectors';
 import type { TabId } from '../domain/types';
 
 /** المبلغ الكبير: رقم + رمز العملة جنبه (الرمز بره النص اللاتيني) */
 function Money({
-  minor, size = 40, negative, currency,
-}: { minor: number; size?: number; negative?: boolean; currency: string }) {
+  minor, size = 40, negative, currency, onHero,
+}: { minor: number; size?: number; negative?: boolean; currency: string; onHero?: boolean }) {
   const { c, type } = useTheme();
   const text = fmt(Math.abs(minor));
   const shrink = text.length >= 14 ? 0.62 : text.length >= 10 ? 0.8 : 1;
@@ -21,7 +23,7 @@ function Money({
     <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' }}>
       <Text
         style={{
-          color: negative ? c.danger : c.ink,
+          color: onHero ? c.heroInk : negative ? c.danger : c.ink,
           fontSize: size * shrink,
           fontWeight: '700',
           writingDirection: 'ltr',
@@ -29,8 +31,35 @@ function Money({
       >
         {text}
       </Text>
-      <Text style={{ color: c.muted, fontSize: type.small, fontWeight: '600' }}>{currency}</Text>
+      <Text style={{ color: onHero ? c.heroInkDim : c.muted, fontSize: type.small, fontWeight: '600' }}>
+        {currency}
+      </Text>
     </View>
+  );
+}
+
+/** خانة صغيرة في البنتو */
+function BentoCell({ label, value, note }: { label: string; value: string; note?: string }) {
+  const { c, space, type } = useTheme();
+  return (
+    <Card style={{ flex: 1 }} padded={false}>
+      <View style={{ paddingVertical: space.lg, paddingHorizontal: space.lg }}>
+        <Text style={{ color: c.muted, fontSize: type.tiny }}>{label}</Text>
+        <Text
+          style={{
+            color: c.ink,
+            fontSize: 22,
+            fontWeight: '700',
+            marginTop: 2,
+            writingDirection: 'ltr',
+            textAlign: 'right',
+          }}
+        >
+          {value}
+        </Text>
+        {note ? <Text style={{ color: c.muted, fontSize: 11, marginTop: 2 }}>{note}</Text> : null}
+      </View>
+    </Card>
   );
 }
 
@@ -44,7 +73,7 @@ export function HomeScreen({
   onVoice: () => void;
   onAddManual: () => void;
 }) {
-  const { c, space, type } = useTheme();
+  const { c, space, type, cat } = useTheme();
   const { state } = useStore();
   const list = txsOfPeriod(state, period);
   const t = totals(list);
@@ -119,6 +148,7 @@ export function HomeScreen({
   const cats = Object.keys(byCat)
     .map((id) => ({ id, amount: byCat[id] }))
     .sort((a, b) => b.amount - a.amount);
+  const top = cats[0];
   const shown = cats.slice(0, 4);
   const rest = cats.slice(4).reduce((s, x) => s + x.amount, 0);
 
@@ -127,41 +157,81 @@ export function HomeScreen({
   const targetTotal = goals.reduce((s, g) => s + g.target, 0);
   const goalPct = targetTotal ? Math.min(100, Math.round((savedTotal / targetTotal) * 100)) : 0;
 
+  const days = periodDays(period, state.settings.monthStart);
+  const avg = days.elapsed > 0 ? Math.round(t.expense / days.elapsed) : 0;
+  const cur = curSym(state.settings.currency);
+
   return (
     <ScrollView contentContainerStyle={{ paddingHorizontal: space.xl, paddingBottom: space.xxxl }}>
       <MonthBar label={monthLabel(period)} sub={sub} onPrev={onPrev} onNext={onNext} />
 
-      <Card style={{ marginTop: space.md, paddingVertical: space.xxl }}>
-        <Text style={{ color: c.muted, fontSize: type.small }}>
+      {/* الكارت البطل: السطح الوحيد الملوّن في الشاشة */}
+      <HeroCard style={{ marginTop: space.md }}>
+        <Text style={{ color: c.heroInkDim, fontSize: type.small }}>
           {t.net >= 0 ? 'فاضل من الشهر' : 'صرفت أكتر من اللي دخل'}
         </Text>
-        <View style={{ marginTop: space.sm }}>
-          <Money minor={t.net} negative={t.net < 0} currency={curSym(state.settings.currency)} />
+        <View style={{ marginTop: space.xs }}>
+          <Money minor={t.net} negative={t.net < 0} currency={cur} onHero size={38} />
         </View>
-        <View
-          style={{
-            flexDirection: 'row',
-            marginTop: space.xl,
-            paddingTop: space.lg,
-            borderTopWidth: 1,
-            borderTopColor: c.line,
-          }}
-        >
+
+        <View style={{ flexDirection: 'row', marginTop: space.xl, gap: space.lg }}>
           <View style={{ flex: 1 }}>
-            <Text style={{ color: c.muted, fontSize: type.tiny }}>داخل</Text>
-            <Text style={{ color: c.accent, fontSize: 19, fontWeight: '700', writingDirection: 'ltr', textAlign: 'right' }}>
+            <Text style={{ color: c.heroInkDim, fontSize: 11 }}>داخل</Text>
+            <Text style={{ color: c.heroInk, fontSize: 17, fontWeight: '700', writingDirection: 'ltr', textAlign: 'right' }}>
               {fmt(t.income)}
             </Text>
           </View>
-          <View style={{ width: 1, backgroundColor: c.line, marginHorizontal: space.lg }} />
           <View style={{ flex: 1 }}>
-            <Text style={{ color: c.muted, fontSize: type.tiny }}>خارج</Text>
-            <Text style={{ color: c.ink, fontSize: 19, fontWeight: '700', writingDirection: 'ltr', textAlign: 'right' }}>
+            <Text style={{ color: c.heroInkDim, fontSize: 11 }}>خارج</Text>
+            <Text style={{ color: c.heroInk, fontSize: 17, fontWeight: '700', writingDirection: 'ltr', textAlign: 'right' }}>
               {fmt(t.expense)}
             </Text>
           </View>
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: c.heroInkDim, fontSize: 11 }}>الميزانية</Text>
+            <Text style={{ color: c.heroInk, fontSize: 17, fontWeight: '700', writingDirection: 'ltr', textAlign: 'right' }}>
+              {budgetTotal > 0 ? fmt(Math.abs(left)) : '—'}
+            </Text>
+          </View>
         </View>
-      </Card>
+      </HeroCard>
+
+      {/* البنتو: خانة كبيرة وخانتين صغيرين، مش خلايا متساوية */}
+      {top ? (
+        <View style={{ flexDirection: 'row', gap: space.md, marginTop: space.md }}>
+          <Card style={{ flex: 1.05 }} padded={false}>
+            <View style={{ padding: space.lg }}>
+              <Text style={{ color: c.muted, fontSize: type.tiny }}>أكبر بند</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: space.sm }}>
+                <CatChip categoryId={top.id} icon={categoryIcon(top.id)} size={32} />
+                <Text numberOfLines={1} style={{ flex: 1, color: c.ink, fontSize: type.bodySm, fontWeight: '700' }}>
+                  {categoryName(state, top.id)}
+                </Text>
+              </View>
+              <Text style={{ color: c.ink, fontSize: 24, fontWeight: '700', marginTop: space.sm, writingDirection: 'ltr', textAlign: 'right' }}>
+                {fmt(top.amount)}
+              </Text>
+              <Meter pct={Math.round((top.amount / (t.expense || 1)) * 100)} color={cat(top.id)} thin />
+              <Text style={{ color: c.muted, fontSize: 11, marginTop: space.sm }}>
+                {Math.round((top.amount / (t.expense || 1)) * 100)}% من مصروف الشهر
+              </Text>
+            </View>
+          </Card>
+
+          <View style={{ flex: 1, gap: space.md }}>
+            <BentoCell
+              label="باقي أيام"
+              value={days.left === 0 ? 'آخر يوم' : `${days.left}`}
+              note={`من ${days.total} يوم`}
+            />
+            <BentoCell
+              label="متوسط اليوم"
+              value={fmt(avg)}
+              note={`${cur} في اليوم`}
+            />
+          </View>
+        </View>
+      ) : null}
 
       <View style={{ marginTop: space.xxxl }}>
         <SectionLabel
@@ -180,20 +250,20 @@ export function HomeScreen({
             <Meter pct={pct} over={over} />
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: space.sm }}>
               <Text style={{ color: c.ink2, fontSize: type.tiny }}>
-                {over ? `زيادة ${fmt(-left)} ${curSym(state.settings.currency)}` : `فاضل ${fmt(left)} ${curSym(state.settings.currency)}`}
+                {over ? `زيادة ${fmt(-left)} ${cur}` : `فاضل ${fmt(left)} ${cur}`}
               </Text>
               <Text style={{ color: c.muted, fontSize: type.tiny }}>{pct}%</Text>
             </View>
             {over ? (
               <View style={{ marginTop: space.lg }}>
                 <Text style={{ color: c.danger, fontSize: type.tiny, lineHeight: 20 }}>
-                  صرفت أكتر من ميزانية الشهر بـ {fmt(-left)} {curSym(state.settings.currency)}. تقدر تظبط السقوف أو تكمّل وتشوف الشهر الجاي.
+                  صرفت أكتر من ميزانية الشهر بـ {fmt(-left)} {cur}. تقدر تظبط السقوف أو تكمّل وتشوف الشهر الجاي.
                 </Text>
               </View>
             ) : null}
             {unbudgeted > 0 ? (
               <Text style={{ color: c.muted, fontSize: type.tiny, marginTop: space.sm, lineHeight: 20 }}>
-                فيه {fmt(unbudgeted)} {curSym(state.settings.currency)} في تصنيفات من غير ميزانية، مش محسوبين فوق.
+                فيه {fmt(unbudgeted)} {cur} في تصنيفات من غير ميزانية، مش محسوبين فوق.
               </Text>
             ) : null}
             <Button
@@ -219,24 +289,24 @@ export function HomeScreen({
         <View style={{ marginTop: space.xxxl }}>
           <SectionLabel>وين راحت الفلوس</SectionLabel>
           <Card plain>
-            {shown.map((cat, i) => {
-              const p = Math.round((cat.amount / (t.expense || 1)) * 100);
-              const opacities = [1, 0.74, 0.56, 0.42];
+            {shown.map((item, i) => {
+              const p = Math.round((item.amount / (t.expense || 1)) * 100);
               return (
                 <View
-                  key={cat.id}
+                  key={item.id}
                   style={{
                     paddingVertical: space.md,
                     borderTopWidth: i === 0 ? 0 : 1,
                     borderTopColor: c.line,
                   }}
                 >
-                  <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.md }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+                    <CatDot categoryId={item.id} />
                     <Text numberOfLines={1} style={{ flex: 1, color: c.ink, fontSize: type.bodySm, fontWeight: '600' }}>
-                      {categoryName(state, cat.id)}
+                      {categoryName(state, item.id)}
                     </Text>
                     <Text style={{ color: c.ink, fontSize: 14.5, fontWeight: '600', writingDirection: 'ltr' }}>
-                      {fmt(cat.amount)}
+                      {fmt(item.amount)}
                     </Text>
                     <Text style={{ color: c.muted, fontSize: type.tiny, width: 34, textAlign: 'left' }}>{p}%</Text>
                   </View>
@@ -245,8 +315,7 @@ export function HomeScreen({
                       style={{
                         width: `${Math.max(2, Math.min(100, p))}%`,
                         height: '100%',
-                        backgroundColor: c.accent,
-                        opacity: opacities[i] ?? 0.4,
+                        backgroundColor: cat(item.id),
                       }}
                     />
                   </View>
@@ -298,17 +367,21 @@ export function HomeScreen({
                   flexDirection: 'row',
                   alignItems: 'center',
                   gap: space.md,
-                  minHeight: 60,
+                  minHeight: 64,
                   borderTopWidth: i === 0 ? 0 : 1,
                   borderTopColor: c.line,
                 }}
               >
+                <CatChip categoryId={tx.categoryId} icon={categoryIcon(tx.categoryId)} size={34} />
                 <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text numberOfLines={1} style={{ color: c.ink, fontSize: type.bodySm, fontWeight: '600' }}>
-                    {categoryName(state, tx.categoryId)}
-                  </Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <CatDot categoryId={tx.categoryId} size={7} />
+                    <Text numberOfLines={1} style={{ color: c.ink, fontSize: type.bodySm, fontWeight: '600' }}>
+                      {categoryName(state, tx.categoryId)}
+                    </Text>
+                  </View>
                   {tx.note ? (
-                    <Text numberOfLines={1} style={{ color: c.muted, fontSize: type.tiny, marginTop: 1 }}>
+                    <Text numberOfLines={1} style={{ color: c.muted, fontSize: type.tiny, marginTop: 2 }}>
                       {tx.note}
                     </Text>
                   ) : null}
