@@ -84,7 +84,7 @@ export function Gam3eyatScreen({ onAdd }: { onAdd: () => void }) {
                   writingDirection: 'ltr', lineHeight: 70,
                 }}
               >
-                {money(st.pot)}
+                {fmt(st.pot)}
               </Text>
             </View>
           </View>
@@ -140,24 +140,26 @@ export function Gam3eyatScreen({ onAdd }: { onAdd: () => void }) {
             ))}
           </View>
 
-          <View style={{ flexDirection: 'row', marginTop: 26 }}>
-            <View style={{ flex: 1 }}>
-              <Text style={{ color: c.ink, fontSize: 19, fontWeight: '800', writingDirection: 'ltr' }}>
-                {fmt(st.paidCount * mine.installment)}
+          <View style={{ flexDirection: 'row', alignItems: 'flex-start', marginTop: 26 }}>
+            <View style={{ flex: 1, paddingStart: 0 }}>
+              <Text numberOfLines={1} style={{ color: c.ink, fontSize: 19, fontWeight: '800' }}>
+                {st.nextDueMonth ? monthLabel(st.nextDueMonth) : 'خلصت'}
               </Text>
-              <Text style={{ color: c.muted, fontSize: 12, marginTop: 3 }}>اتحوّش</Text>
+              <Text style={{ color: c.muted, fontSize: 12, marginTop: 3 }}>القسط الجاي</Text>
             </View>
-            <View style={{ flex: 1 }}>
-              <Text style={{ color: c.ink, fontSize: 19, fontWeight: '800', writingDirection: 'ltr' }}>
+            <View style={{ width: 1, alignSelf: 'stretch', backgroundColor: c.line }} />
+            <View style={{ flex: 1, alignItems: 'center' }}>
+              <Text numberOfLines={1} style={{ color: c.ink, fontSize: 19, fontWeight: '800', writingDirection: 'ltr' }}>
                 {fmt(st.remainingForMe)}
               </Text>
               <Text style={{ color: c.muted, fontSize: 12, marginTop: 3 }}>الباقي عليك</Text>
             </View>
-            <View style={{ flex: 1 }}>
-              <Text style={{ color: c.ink, fontSize: 19, fontWeight: '800' }}>
-                {st.nextDueMonth ? monthLabel(st.nextDueMonth) : 'خلصت'}
+            <View style={{ width: 1, alignSelf: 'stretch', backgroundColor: c.line }} />
+            <View style={{ flex: 1, alignItems: 'flex-end' }}>
+              <Text numberOfLines={1} style={{ color: c.ink, fontSize: 19, fontWeight: '800', writingDirection: 'ltr' }}>
+                {fmt(st.paidCount * mine.installment)}
               </Text>
-              <Text style={{ color: c.muted, fontSize: 12, marginTop: 3 }}>القسط الجاي</Text>
+              <Text style={{ color: c.muted, fontSize: 12, marginTop: 3 }}>اتحوّش</Text>
             </View>
           </View>
 
