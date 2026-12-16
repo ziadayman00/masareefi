@@ -1,22 +1,28 @@
 import React from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useTheme } from '../theme';
-import { Button, Card, CatChip, HeroCard, Input, Meter, SectionLabel } from '../ui';
 import { MonthBar } from '../components/Chrome';
 import { categoryIcon } from '../domain/icons';
 import { useStore } from '../store';
 import { curSym, fmt, fmtInput, monthLabel, toMinor } from '../domain/format';
 import { periodRangeLabel, shiftMonth, thisPeriod } from '../domain/period';
 import { activeCategories, spentByCategory } from '../domain/selectors';
+import { Ionicons } from '@expo/vector-icons';
+import { haptic } from '../haptics';
 
+/**
+ * الميزانية — نفس لغة الرئيسية: مفيش كروت ولا حدود.
+ * رقم كبير، شرطة رفيعة، وصفوف التصنيفات بشعر واحد بينها.
+ */
 export function BudgetScreen({
   period, onPrev, onNext,
 }: { period: string; onPrev: () => void; onNext: () => void }) {
-  const { c, space, type, cat: catColor } = useTheme();
+  const { c, dark } = useTheme();
   const { state, setBudget, copyBudget, play } = useStore();
   const budgets = state.budgets[period] ?? {};
   const byCat = spentByCategory(state, period);
   const cats = activeCategories(state, 'expense');
+  const sym = curSym(state.settings.currency);
 
   const budgetTotal = cats.reduce((s, cat) => s + (budgets[cat.id] > 0 ? budgets[cat.id] : 0), 0);
   const spentBudgeted = cats.reduce(
@@ -36,149 +42,166 @@ export function BudgetScreen({
   const canCopy = Object.keys(state.budgets[prevPeriod] ?? {}).length > 0;
 
   return (
-    <ScrollView contentContainerStyle={{ paddingHorizontal: space.xl, paddingBottom: space.xxxl }}>
+    <ScrollView
+      showsVerticalScrollIndicator={false}
+      contentContainerStyle={{ paddingBottom: 120, paddingHorizontal: 22 }}
+    >
       <MonthBar label={monthLabel(period)} title="الميزانية" sub={sub} onPrev={onPrev} onNext={onNext} />
 
-      <HeroCard style={{ marginTop: space.md }}>
+      {/* الرقم الكبير: فاضل من الميزانية */}
+      <View style={{ alignItems: 'center', marginTop: 34 }}>
+        <Text style={{ color: c.muted, fontSize: 13 }}>
+          {budgetTotal > 0 ? (over ? 'زيادة عن الميزانية' : 'فاضل من الميزانية') : 'مفيش سقوف لسه'}
+        </Text>
         {budgetTotal > 0 ? (
           <>
-            <Text style={{ color: c.heroInkDim, fontSize: type.small }}>
-              {over ? 'زيادة عن الميزانية' : 'فاضل من الميزانية'}
-            </Text>
-            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, marginTop: space.xs }}>
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, marginTop: 2 }}>
+              <Text style={{ color: c.muted, fontSize: 15, fontWeight: '600' }}>{sym}</Text>
               <Text
                 style={{
-                  color: c.heroInk,
-                  fontSize: 38,
-                  fontWeight: '700',
-                  writingDirection: 'ltr',
+                  color: c.ink,
+                  fontSize: 62,
+                  fontWeight: '800',
+                  letterSpacing: -1.5,
+                  lineHeight: 70,
                 }}
               >
                 {fmt(Math.abs(left))}
               </Text>
-              <Text style={{ color: c.heroInkDim, fontSize: type.small, fontWeight: '600' }}>
-                {curSym(state.settings.currency)}
-              </Text>
             </View>
-            <View
-              style={{
-                height: 8,
-                borderRadius: 999,
-                backgroundColor: 'rgba(255,255,255,0.22)',
-                overflow: 'hidden',
-                marginTop: space.lg,
-              }}
-            >
-              <View
-                style={{
-                  width: `${Math.max(2, pct)}%`,
-                  height: '100%',
-                  borderRadius: 999,
-                  backgroundColor: c.heroInk,
-                }}
-              />
+            <View style={{ height: 2, alignSelf: 'stretch', backgroundColor: c.line, marginTop: 22, overflow: 'hidden' }}>
+              <View style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: `${Math.max(2, pct)}%`, backgroundColor: c.ink }} />
             </View>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: space.sm }}>
-              <Text style={{ color: c.heroInkDim, fontSize: type.tiny, writingDirection: 'ltr' }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignSelf: 'stretch', marginTop: 8 }}>
+              <Text style={{ color: c.muted, fontSize: 12.5, writingDirection: 'ltr' }}>
                 {`${fmt(spentBudgeted)} / ${fmt(budgetTotal)}`}
               </Text>
-              <Text style={{ color: c.heroInk, fontSize: type.tiny, fontWeight: '700' }}>{pct}%</Text>
+              <Text style={{ color: c.ink, fontSize: 12.5, fontWeight: '700' }}>{`%${pct}`}</Text>
             </View>
           </>
         ) : (
-          <>
-            <Text style={{ color: c.heroInkDim, fontSize: type.small }}>{`ميزانية ${monthLabel(period)}`}</Text>
-            <Text style={{ color: c.heroInk, fontSize: 26, fontWeight: '700', marginTop: space.sm }}>
-              مفيش سقوف لسه
-            </Text>
-            <Text style={{ color: c.heroInkDim, fontSize: type.tiny, marginTop: space.md, lineHeight: 22 }}>
-              اكتب سقف لكل تصنيف تحت. الأرقام بتتحفظ لوحدها، وكل شهر ميزانيته لوحده.
-            </Text>
-          </>
+          <Text style={{ color: c.muted, fontSize: 13.5, textAlign: 'center', marginTop: 10, lineHeight: 22 }}>
+            {'اكتب سقف لكل تصنيف تحت. الأرقام بتتحفظ لوحدها،\nوكل شهر ميزانيته لوحده.'}
+          </Text>
         )}
-      </HeroCard>
-
-      <View style={{ marginTop: space.xxxl }}>
-        <SectionLabel>السقف لكل تصنيف</SectionLabel>
-        <Card plain>
-          {cats.map((cat, i) => {
-            const cap = budgets[cat.id] ?? 0;
-            const spent = byCat[cat.id] ?? 0;
-            const p = cap ? Math.min(100, Math.round((spent / cap) * 100)) : 0;
-            const isOver = cap > 0 && spent > cap;
-            return (
-              <View
-                key={cat.id}
-                style={{
-                  paddingVertical: space.md,
-                  borderTopWidth: i === 0 ? 0 : 1,
-                  borderTopColor: c.line,
-                }}
-              >
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-                  <CatChip categoryId={cat.id} icon={categoryIcon(cat.id)} size={34} />
-                  <Text numberOfLines={1} style={{ flex: 1, color: c.ink, fontSize: type.bodySm, fontWeight: '600' }}>
-                    {cat.name}
-                  </Text>
-                  <Input
-                    defaultValue={cap ? fmtInput(cap) : ''}
-                    placeholder="بدون"
-                    keyboardType="decimal-pad"
-                    returnKeyType="done"
-                    style={{ width: 104, textAlign: 'center', writingDirection: 'ltr', fontWeight: '700' }}
-                    onEndEditing={(e) => {
-                      const minor = toMinor(e.nativeEvent.text);
-                      setBudget(period, cat.id, minor ?? 0);
-                    }}
-                    accessibilityLabel={`ميزانية ${cat.name}`}
-                  />
-                </View>
-                {cap > 0 ? (
-                  <>
-                    <Meter pct={p} over={isOver} thin color={catColor(cat.id)} />
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: space.sm }}>
-                      <Text style={{ color: c.muted, fontSize: type.tiny, writingDirection: 'ltr' }}>
-                        {`صرفت ${fmt(spent)}`}
-                      </Text>
-                      <Text
-                        style={{
-                          color: isOver ? c.danger : c.muted,
-                          fontSize: type.tiny,
-                          fontWeight: isOver ? '700' : '400',
-                          writingDirection: 'ltr',
-                        }}
-                      >
-                        {isOver ? `زيادة ${fmt(spent - cap)}` : `فاضل ${fmt(cap - spent)}`}
-                      </Text>
-                    </View>
-                  </>
-                ) : (
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: space.sm }}>
-                    <Text style={{ color: c.muted, fontSize: type.tiny, writingDirection: 'ltr' }}>
-                      {`صرفت ${fmt(spent)}`}
-                    </Text>
-                    <Text style={{ color: c.muted, fontSize: type.tiny }}>من غير سقف</Text>
-                  </View>
-                )}
-              </View>
-            );
-          })}
-        </Card>
       </View>
 
+      {/* السقف لكل تصنيف */}
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 44, marginBottom: 6 }}>
+        <Text style={{ color: c.ink, fontSize: 16, fontWeight: '700' }}>السقف لكل تصنيف</Text>
+        <Text style={{ color: c.muted, fontSize: 12.5 }}>{`${cats.length} تصنيف`}</Text>
+      </View>
+
+      {cats.map((cat) => {
+        const cap = budgets[cat.id] ?? 0;
+        const spent = byCat[cat.id] ?? 0;
+        const p = cap ? Math.min(100, Math.round((spent / cap) * 100)) : 0;
+        const isOver = cap > 0 && spent > cap;
+        return (
+          <View key={cat.id} style={{ paddingTop: 16, paddingBottom: 12 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <View
+                style={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: 999,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: dark ? 'rgba(255,255,255,0.08)' : '#FFFFFF',
+                  shadowColor: '#0B1A14',
+                  shadowOpacity: dark ? 0 : 0.06,
+                  shadowRadius: 10,
+                  shadowOffset: { width: 0, height: 4 },
+                  elevation: dark ? 0 : 2,
+                }}
+              >
+                <Ionicons name={categoryIcon(cat.id) as keyof typeof Ionicons.glyphMap} size={19} color={c.ink2} />
+              </View>
+              <Text numberOfLines={1} style={{ flex: 1, color: c.ink, fontSize: 15.5, fontWeight: '600' }}>
+                {cat.name}
+              </Text>
+              <TextInput
+                defaultValue={cap ? fmtInput(cap) : ''}
+                placeholder="حدد"
+                placeholderTextColor={c.muted}
+                keyboardType="decimal-pad"
+                returnKeyType="done"
+                accessibilityLabel={`ميزانية ${cat.name}`}
+                onEndEditing={(e) => {
+                  const minor = toMinor(e.nativeEvent.text);
+                  setBudget(period, cat.id, minor ?? 0);
+                  haptic.select();
+                }}
+                style={{
+                  width: 96,
+                  textAlign: 'left',
+                  color: cap > 0 ? c.ink : c.muted,
+                  fontSize: 15.5,
+                  fontWeight: cap > 0 ? '700' : '500',
+                  writingDirection: 'ltr',
+                  padding: 0,
+                }}
+              />
+            </View>
+            {cap > 0 ? (
+              <>
+                <View style={{ height: 2, backgroundColor: c.line, marginTop: 12, overflow: 'hidden' }}>
+                  <View
+                    style={{
+                      position: 'absolute',
+                      right: 0,
+                      top: 0,
+                      bottom: 0,
+                      width: `${p}%`,
+                      backgroundColor: isOver ? c.danger : c.ink,
+                    }}
+                  />
+                </View>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 }}>
+                  <Text style={{ color: c.muted, fontSize: 12, writingDirection: 'ltr' }}>{`صرفت ${fmt(spent)}`}</Text>
+                  <Text
+                    style={{
+                      color: isOver ? c.danger : c.muted,
+                      fontSize: 12,
+                      fontWeight: isOver ? '700' : '400',
+                      writingDirection: 'ltr',
+                    }}
+                  >
+                    {isOver ? `زيادة ${fmt(spent - cap)}` : `فاضل ${fmt(cap - spent)}`}
+                  </Text>
+                </View>
+              </>
+            ) : (
+              <Text style={{ color: c.muted, fontSize: 12, marginTop: 8, writingDirection: 'ltr' }}>
+                {`صرفت ${fmt(spent)}`}
+              </Text>
+            )}
+          </View>
+        );
+      })}
+
       {canCopy ? (
-        <Button
-          title={`انسخ ميزانية ${monthLabel(prevPeriod)}`}
-          block
+        <Pressable
           onPress={() => {
             copyBudget(period, prevPeriod);
             play('save');
           }}
-          style={{ marginTop: space.md }}
-        />
+          accessibilityRole="button"
+          style={({ pressed }) => ({
+            alignSelf: 'center',
+            marginTop: 26,
+            paddingVertical: 10,
+            paddingHorizontal: 18,
+            opacity: pressed ? 0.6 : 1,
+          })}
+        >
+          <Text style={{ color: c.ink, fontSize: 14, fontWeight: '700' }}>
+            {`انسخ ميزانية ${monthLabel(prevPeriod)}`}
+          </Text>
+        </Pressable>
       ) : null}
 
-      <Text style={{ color: c.muted, fontSize: type.tiny, textAlign: 'center', marginTop: space.xxl }}>
+      <Text style={{ color: c.muted, fontSize: 11.5, textAlign: 'center', marginTop: 26 }}>
         الميزانية لكل شهر لوحدها، مش بتتكرر لوحدها.
       </Text>
     </ScrollView>
