@@ -207,9 +207,7 @@ export function Chip({
         minHeight: 40,
         paddingHorizontal: space.lg,
         borderRadius: radius.pill,
-        borderWidth: 1,
-        borderColor: active ? c.ink : c.line,
-        backgroundColor: active ? c.ink : 'transparent',
+        backgroundColor: active ? c.ink : 'rgba(11,13,12,0.05)',
         justifyContent: 'center',
         opacity: pressed ? 0.85 : 1,
       })}
