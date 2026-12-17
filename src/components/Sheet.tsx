@@ -25,7 +25,7 @@ export function Sheet({
   /** الشاشة اللي ورا الشيت — بتتصوّر عشان الشيدر يزح بكسلاتها */
   backdrop?: React.RefObject<React.ComponentRef<typeof View> | null>;
 }) {
-  const { c, space, radius, type } = useTheme();
+  const { c, dark, space, radius, type } = useTheme();
   const insets = useSafeAreaInsets();
   const anim = useRef(new Animated.Value(0)).current;
   const ctxBackdrop = useBackdrop();
@@ -69,7 +69,7 @@ export function Sheet({
               <View
                 style={{
                   maxHeight: cap,
-                  backgroundColor: c.page,
+                  backgroundColor: dark ? 'rgba(18,24,20,0.94)' : 'rgba(252,251,247,0.93)',
                   borderTopLeftRadius: 30,
                   borderTopRightRadius: 30,
                   paddingTop: 6,
