@@ -12,32 +12,53 @@ import { useTheme } from './theme';
    الكارت بقى تلات طبقات: ظل ملوّن، سطح، ولمعة حرف علوي.
    ========================================================================== */
 
-/** خلفية الشاشة: تدرّج ناعم + توهجين (كريمي فوق يمين، منت فوق شمال) */
-export function Screen({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
+/**
+ * الخلفية: مجال دافي-بارد بيغطي الشاشة كلها.
+ * مش زينة: الزجاج بياخد لونه وانكساره من اللي وراه، فلو الخلفية لون سادة
+ * الزجاج بيبان لوح أبيض. توهج كريمي فوق يمين، منت فوق شمال، ولمحة منت تحت.
+ * تدرّجات خطية متطابقة الأطراف، فمفيش حرف مقطوع في أي اتجاه.
+ */
+export function Backdrop() {
   const { c, dark } = useTheme();
+  const mint = dark ? '#10302C' : '#CFDEDA';
+  const warm = dark ? '#0B1512' : c.bgA;
+  const under = dark ? '#051C18' : '#EAF2EF';
+  const fade = (hex: string) => hex + '00';
   return (
-    <View style={[{ flex: 1, backgroundColor: c.page }, style]}>
+    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: c.bgC }]}>
       <LinearGradient
         pointerEvents="none"
-        colors={[c.bgC, c.bgB, c.bgC]}
-        start={{ x: 0.1, y: 0 }}
-        end={{ x: 0.9, y: 1 }}
+        colors={[mint, fade(mint)]}
+        locations={[0, 0.34]}
+        start={{ x: 0.02, y: 0 }}
+        end={{ x: 0.5, y: 0.42 }}
         style={StyleSheet.absoluteFill}
       />
-      <View
+      <LinearGradient
         pointerEvents="none"
-        style={{
-          position: 'absolute', top: -140, right: -90, width: 380, height: 380, borderRadius: 999,
-          backgroundColor: c.bgA, opacity: dark ? 0.55 : 0.9,
-        }}
+        colors={[warm, fade(warm)]}
+        locations={[0, 0.38]}
+        start={{ x: 0.98, y: 0.01 }}
+        end={{ x: 0.4, y: 0.34 }}
+        style={StyleSheet.absoluteFill}
       />
-      <View
+      <LinearGradient
         pointerEvents="none"
-        style={{
-          position: 'absolute', top: -60, left: -120, width: 420, height: 420, borderRadius: 999,
-          backgroundColor: c.bgB, opacity: dark ? 0.9 : 0.75,
-        }}
+        colors={[fade(under), under]}
+        locations={[0.55, 1]}
+        start={{ x: 0.5, y: 0.5 }}
+        end={{ x: 0.5, y: 1 }}
+        style={StyleSheet.absoluteFill}
       />
+    </View>
+  );
+}
+
+/** خلفية الشاشة: نفس مجال الخلفية + الهوامش */
+export function Screen({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
+  return (
+    <View style={[{ flex: 1 }, style]}>
+      <Backdrop />
       <View style={{ flex: 1, paddingHorizontal: 24 }}>{children}</View>
     </View>
   );

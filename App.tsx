@@ -20,6 +20,7 @@ import { CategoryForm, DepositForm, GoalForm, TransactionForm } from './src/shee
 import { exportBackup, importBackup } from './src/backup';
 import { startFrameMonitor } from './src/perf/frames';
 import { BackdropContext } from './src/glass/backdrop';
+import { Backdrop } from './src/ui';
 import { shiftMonth, thisPeriod } from './src/domain/period';
 import { monthLabel } from './src/domain/format';
 import type { TabId } from './src/domain/types';
@@ -285,10 +286,11 @@ function Shell() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: c.page }}>
+    <View style={{ flex: 1 }}>
+      <Backdrop />
       <StatusBar style={dark ? 'light' : 'dark'} />
       <BackdropContext.Provider value={contentRef}>
-      <SafeAreaView ref={contentRef} edges={['top']} collapsable={false} style={{ flex: 1, backgroundColor: c.page }}>
+      <SafeAreaView ref={contentRef} edges={['top']} collapsable={false} style={{ flex: 1 }}>
         {null /* الهيدر القديم اتشال: كل شاشة عندها عنوانها */}
         <View style={{ flex: 1 }}>{screenView()}</View>
         <TabBar
