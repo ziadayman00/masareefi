@@ -44,7 +44,8 @@
       "expo-sharing",
       "expo-font",
       "expo-asset",
-      "./plugins/withQuickRecord"
+      "./plugins/withQuickRecord",
+      "./plugins/withGradleRepoRetries"
     ],
     "extra": {
       "eas": {
