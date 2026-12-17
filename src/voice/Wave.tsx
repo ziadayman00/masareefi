@@ -66,16 +66,19 @@ export function Wave({
   const bars = useMemo(() => vals, [vals]);
 
   return (
-    <View style={{ height, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 }}>
+    <View style={{ height, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
       {bars.map((v, i) => (
         <Animated.View
           key={i}
           style={{
-            width: 3,
+            width: 2.5,
             height,
             borderRadius: 999,
             backgroundColor: barColor,
-            opacity: 0.35 + 0.65 * (1 - Math.abs(i - (BARS - 1) / 2) / ((BARS - 1) / 2)),
+            opacity: (() => {
+              const shape = 1 - Math.abs(i - (BARS - 1) / 2) / ((BARS - 1) / 2);
+              return 0.06 + 0.94 * Math.pow(shape, 1.35);
+            })(),
             transform: [{ scaleY: v }],
           }}
         />

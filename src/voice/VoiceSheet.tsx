@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Sheet } from '../components/Sheet';
@@ -159,9 +159,17 @@ export function VoiceSheet({
         <View style={{ paddingVertical: space.md }}>
           {/* دايرة المايك بحلقات — زي الموك */}
           <View style={{ alignItems: 'center', marginTop: 40 }}>
-            {[220, 168, 116].map((d, i) => (
+            {/* توهج واحد بيتلاشى من غير أي حرف */}
+            {[
+              { d: 128, col: '#FFFFFF', a: 0.10 },
+              { d: 116, col: '#FFFFFF', a: 0.12 },
+              { d: 104, col: '#FFFFFF', a: 0.14 },
+              { d: 158, col: '#0B1A14', a: 0.012 },
+              { d: 182, col: '#0B1A14', a: 0.010 },
+              { d: 206, col: '#0B1A14', a: 0.008 },
+            ].map(({ d, col, a }) => (
               <View
-                key={d}
+                key={`${col}-${d}`}
                 pointerEvents="none"
                 style={{
                   position: 'absolute',
@@ -169,9 +177,8 @@ export function VoiceSheet({
                   width: d,
                   height: d,
                   borderRadius: 999,
-                  borderWidth: 1,
-                  borderColor: c.ink,
-                  opacity: speech.state === 'listening' ? 0.10 - i * 0.02 : 0.05,
+                  backgroundColor: col,
+                  opacity: speech.state === 'listening' ? a : a * 0.6,
                 }}
               />
             ))}
@@ -498,13 +505,14 @@ export function VoiceSheet({
                   onPress={close}
                   accessibilityLabel="إغلاق"
                   style={{
-                    width: 40, height: 40, borderRadius: 999, alignItems: 'center', justifyContent: 'center',
-                    backgroundColor: dark ? 'rgba(255,255,255,0.08)' : '#FFFFFF',
+                    width: 34, height: 34, borderRadius: 999, alignItems: 'center', justifyContent: 'center',
+                    borderWidth: StyleSheet.hairlineWidth,
+                    borderColor: dark ? 'rgba(255,255,255,0.18)' : 'rgba(11,13,12,0.14)',
                     shadowColor: '#0B1A14', shadowOpacity: dark ? 0 : 0.08, shadowRadius: 10,
                     shadowOffset: { width: 0, height: 4 }, elevation: dark ? 0 : 2,
                   }}
                 >
-                  <Ionicons name="close" size={18} color={c.ink} />
+                  <Ionicons name="close" size={15} color={c.ink2} />
                 </Pressable>
               </View>
             </View>
