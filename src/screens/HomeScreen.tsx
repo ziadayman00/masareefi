@@ -150,7 +150,7 @@ export function HomeScreen({
             opacity: pressed ? 0.7 : 1,
           })}
         >
-          <Text style={{ color: c.ink, fontSize: 14.5, fontWeight: '700' }}>{monthLabel(period)}</Text>
+          <Text style={{ color: dark ? c.ink2 : '#5F6661', fontSize: 14.5, fontWeight: '600' }}>{monthLabel(period)}</Text>
           <Ionicons name="chevron-down" size={15} color={c.ink2} />
         </Pressable>
         </View>
