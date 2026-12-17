@@ -57,7 +57,7 @@ export const LIGHT: Palette = {
   track: '#E2E6E1',
   ink: '#0B0D0C',
   ink2: '#3A403B',
-  muted: '#8A908A',
+  muted: '#767D77',
   accent: '#0B0D0C',
   accentInk: '#000000',
   accentSoft: '#E8ECE7',
