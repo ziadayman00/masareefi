@@ -7,6 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme } from './theme';
 import { LiquidGlass } from './glass/LiquidGlass';
+import { useBackdrop } from './glass/backdrop';
 
 /* ============================================================================
    مكوّنات الواجهة. كل لون ومسافة من الثيم، ومفيش لون مكتوب في شاشة.
@@ -77,12 +78,15 @@ export function Screen({ children, style }: { children: React.ReactNode; style?:
 /** حبة الشهر: زجاج سايل حقيقي. الشيفرون على شمال الكلام زي الموك. */
 export function MonthPill({ label, onPress }: { label: string; onPress: () => void }) {
   const { c, dark } = useTheme();
+  const shot = useBackdrop();
   return (
     <LiquidGlass
       corner={19}
       intensity={26}
       onPress={onPress}
       accessibilityLabel="اختار الشهر"
+      captureTarget={shot}
+      captureKey={`pill:${label}`}
       tint={dark ? 'rgba(28,14,6,0.25)' : 'rgba(255,246,228,0.34)'}
       style={{
         height: 38,
@@ -105,10 +109,13 @@ export function MonthPill({ label, onPress }: { label: string; onPress: () => vo
 /** الأفاتار: نفس الزجاج، فبياخد دفء الخلفية زي الموك بدل ما يكون أبيض سادة. */
 export function AvatarBubble({ letter = 'ز' }: { letter?: string }) {
   const { c, dark } = useTheme();
+  const shot = useBackdrop();
   return (
     <LiquidGlass
       corner={20}
       intensity={24}
+      captureTarget={shot}
+      captureKey="avatar"
       tint={dark ? 'rgba(255,255,255,0.06)' : 'rgba(255,246,228,0.72)'}
       style={{
         width: 40,

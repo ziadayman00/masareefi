@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme';
 import { AvatarBubble, CatChip, MonthPill } from '../ui';
 import { LiquidGlass } from '../glass/LiquidGlass';
+import { useBackdrop } from '../glass/backdrop';
 import { useStore } from '../store';
 import { curSym, fmt, monthLabel } from '../domain/format';
 import { periodDays } from '../domain/periodStats';
@@ -28,9 +29,12 @@ function Circle({
   children?: React.ReactNode;
 }) {
   const { c, dark } = useTheme();
+  const shot = useBackdrop();
   return (
     <LiquidGlass
       corner={28}
+      captureTarget={shot}
+      captureKey={`circle:${label}`}
       intensity={26}
       onPress={() => {
         haptic.tick();

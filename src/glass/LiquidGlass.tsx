@@ -22,6 +22,9 @@ import { noteCapture, screenSize, setGlassDiag } from './diag';
  *     الحرف واللمعة، من غير بلور.
  */
 
+/** التقاط واحد بيتشارك بين كل أسطح الشاشة: نفس الصورة، مش خمس مرات */
+const captureCache = new Map<string, string>();
+
 export const blurHardwareSupported =
   Platform.OS === 'ios' || (Platform.OS === 'android' && Number(Platform.Version) >= 31);
 
@@ -85,6 +88,13 @@ export function LiquidGlass({
   /* التقاط الـ backdrop */
   useEffect(() => {
     if (!captureTarget?.current) return;
+    if (captureKey) {
+      const hit = captureCache.get(String(captureKey));
+      if (hit) {
+        setUri(hit);
+        return;
+      }
+    }
     let alive = true;
     const t0 = Date.now();
     const grab = captureRef as unknown as (r: unknown, o?: object) => Promise<string>;
@@ -92,6 +102,7 @@ export function LiquidGlass({
       .then((data) => {
         if (!alive) return;
         const ms = Date.now() - t0;
+        if (captureKey) captureCache.set(String(captureKey), data);
         setUri(data);
         noteCapture(true, ms, Math.round((data.length * 3) / 4));
       })
