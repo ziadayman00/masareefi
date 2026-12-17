@@ -5,6 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Sheet } from '../components/Sheet';
 import { DateStepper } from '../components/Chrome';
 import { Button, Chip, Field, Input, Segmented } from '../ui';
+import { Backdrop } from '../ui';
 import { useTheme } from '../theme';
 import { useStore } from '../store';
 import { haptic } from '../haptics';
@@ -485,7 +486,8 @@ export function VoiceSheet({
   if (mode === 'listening' || mode === 'correct') {
     return (
       <Modal visible={visible} animationType="fade" onRequestClose={close} statusBarTranslucent>
-        <View style={{ flex: 1, backgroundColor: c.page, paddingHorizontal: space.xl }}>
+        <View style={{ flex: 1, paddingHorizontal: space.xl }}>
+          <Backdrop />
           <SafeAreaView style={{ flex: 1 }} edges={['top', 'bottom']}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', height: 52, marginTop: 4 }}>
               <Text style={{ color: c.ink, fontSize: 15, fontWeight: '700' }}>
