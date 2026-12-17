@@ -252,6 +252,7 @@ function Shell() {
             onSelectPeriod={setPeriod}
             onEdit={(id) => setTxForm({ open: true, id })}
             onAdd={() => setTxForm({ open: true })}
+            onSettings={() => goTo('settings')}
           />
         );
       case 'budget':

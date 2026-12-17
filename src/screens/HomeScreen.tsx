@@ -78,7 +78,7 @@ export function HomeScreen({
   onPrev: () => void;
   onNext: () => void;
   onSelectPeriod?: (p: string) => void;
-  goTo: (t: TabId) => void;
+  goTo: (t: TabId | 'settings') => void;
   onVoice: () => void;
   onAddManual: () => void;
 }) {
@@ -114,7 +114,15 @@ export function HomeScreen({
     >
       {/* صف الشهر + الأفاتار */}
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 6 }}>
-        <AvatarBubble />
+        <Pressable
+          onPress={() => goTo('settings')}
+          accessibilityRole="button"
+          accessibilityLabel="الإعدادات"
+          hitSlop={12}
+          style={({ pressed }) => ({ opacity: pressed ? 0.75 : 1 })}
+        >
+          <AvatarBubble />
+        </Pressable>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <MonthPill
           label={monthLabel(period)}

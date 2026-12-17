@@ -17,7 +17,7 @@ import { MonthPicker } from '../components/Chrome';
  */
 
 export function TransactionsScreen({
-  period, onPrev, onNext, onSelectPeriod, onEdit,
+  period, onPrev, onNext, onSelectPeriod, onEdit, onSettings,
 }: {
   period: string;
   onPrev: () => void;
@@ -25,6 +25,7 @@ export function TransactionsScreen({
   onSelectPeriod?: (p: string) => void;
   onEdit: (id: string) => void;
   onAdd?: () => void;
+  onSettings?: () => void;
 }) {
   const { c, dark } = useTheme();
   const [picking, setPicking] = React.useState(false);
@@ -60,7 +61,15 @@ export function TransactionsScreen({
           }}
         />
         <View style={{ marginStart: 'auto' }}>
-          <AvatarBubble />
+          <Pressable
+            onPress={onSettings}
+            accessibilityRole="button"
+            accessibilityLabel="الإعدادات"
+            hitSlop={12}
+            style={({ pressed }) => ({ opacity: pressed ? 0.75 : 1 })}
+          >
+            <AvatarBubble />
+          </Pressable>
         </View>
       </View>
 
