@@ -6,6 +6,7 @@ import { CatChip } from '../ui';
 import { useStore } from '../store';
 import { curSym, fmt, monthLabel } from '../domain/format';
 import { periodDays } from '../domain/periodStats';
+import { MonthPicker } from '../components/Chrome';
 import { categoryIcon } from '../domain/icons';
 import { categoryName, spentByCategory, totals, txsOfPeriod } from '../domain/selectors';
 import type { TabId } from '../domain/types';
@@ -71,16 +72,18 @@ function Stat({ value, unit, label, note }: { value: string; unit?: string; labe
 }
 
 export function HomeScreen({
-  period, onPrev, onNext, goTo, onVoice, onAddManual,
+  period, onPrev, onNext, onSelectPeriod, goTo, onVoice, onAddManual,
 }: {
   period: string;
   onPrev: () => void;
   onNext: () => void;
+  onSelectPeriod?: (p: string) => void;
   goTo: (t: TabId) => void;
   onVoice: () => void;
   onAddManual: () => void;
 }) {
   const { c, dark } = useTheme();
+  const [picking, setPicking] = React.useState(false);
   const { state } = useStore();
   const list = txsOfPeriod(state, period);
   const t = totals(list);
@@ -131,10 +134,10 @@ export function HomeScreen({
         <Pressable
           onPress={() => {
             haptic.tick();
-            onPrev();
+            if (onSelectPeriod) setPicking(true);
+            else onPrev();
           }}
-          onLongPress={onNext}
-          accessibilityLabel="الشهر السابق"
+          accessibilityLabel="اختار الشهر"
           style={({ pressed }) => ({
             flexDirection: 'row',
             alignItems: 'center',
@@ -151,6 +154,18 @@ export function HomeScreen({
         </Pressable>
         </View>
       </View>
+
+      {onSelectPeriod ? (
+        <MonthPicker
+          visible={picking}
+          period={period}
+          onClose={() => setPicking(false)}
+          onSelect={(p) => {
+            setPicking(false);
+            onSelectPeriod(p);
+          }}
+        />
+      ) : null}
 
       {/* الهيرو: مصروف الشهر، وتحته الدخل */}
       <View style={{ alignItems: 'center', marginTop: 40 }}>

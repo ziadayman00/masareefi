@@ -1,11 +1,12 @@
 import React from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme';
 import { LiquidGlass } from '../glass/LiquidGlass';
 import { haptic } from '../haptics';
+import { monthLabel, shiftMonth } from '../domain/format';
 import type { TabId } from '../domain/types';
 
 /** الهيدر: عنوان، سطر تحته (أو رسالة حالة مكانه)، وزرار واحد على الشمال. */
@@ -154,20 +155,96 @@ export function TabBar({
   );
 }
 
-export function MonthBar({
-  label, sub, onPrev, onNext, title,
-}: { label: string; sub?: string; onPrev: () => void; onNext: () => void; title?: string }) {
+
+/**
+ * اختيار الشهر: الطاب بدل ما يودّيك شهر ورا من غير رجعة.
+ * القائمة من 12 شهر ورا لحد شهر قدام، والحالي متعلّم.
+ */
+export function MonthPicker({
+  visible, period, onClose, onSelect,
+}: { visible: boolean; period: string; onClose: () => void; onSelect: (p: string) => void }) {
   const { c, dark } = useTheme();
+  const insets = useSafeAreaInsets();
+  const months = React.useMemo(() => {
+    const out: string[] = [shiftMonth(period, 1)];
+    for (let i = 0; i <= 12; i++) out.push(shiftMonth(period, -i));
+    return out;
+  }, [period]);
+
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+      <Pressable
+        onPress={onClose}
+        accessibilityLabel="إغلاق اختيار الشهر"
+        style={{ flex: 1, backgroundColor: c.scrim, justifyContent: 'center', paddingHorizontal: 34 }}
+      >
+        <Pressable
+          onPress={() => undefined}
+          style={{
+            borderRadius: 26, overflow: 'hidden',
+            backgroundColor: dark ? '#131915' : '#FFFFFF',
+            shadowColor: '#0B1A14', shadowOpacity: dark ? 0.5 : 0.16,
+            shadowRadius: 30, shadowOffset: { width: 0, height: 14 }, elevation: 12,
+            paddingTop: 14, paddingBottom: 14,
+            marginTop: insets.top ? 0 : 0,
+          }}
+        >
+          <ScrollView style={{ maxHeight: 420 }} showsVerticalScrollIndicator={false}>
+            {months.map((m) => {
+              const active = m === period;
+              return (
+                <Pressable
+                  key={m}
+                  onPress={() => {
+                    haptic.select();
+                    onSelect(m);
+                  }}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
+                  style={({ pressed }) => ({
+                    paddingVertical: 13, paddingHorizontal: 22,
+                    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+                    opacity: pressed ? 0.6 : 1,
+                  })}
+                >
+                  <Text
+                    style={{
+                      color: active ? c.ink : c.ink2,
+                      fontSize: 15.5,
+                      fontWeight: active ? '800' : '500',
+                    }}
+                  >
+                    {monthLabel(m)}
+                  </Text>
+                  {active ? <Ionicons name="checkmark" size={17} color={c.ink} /> : null}
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+}
+
+export function MonthBar({
+  label, sub, onPrev, onNext, title, period, onSelect,
+}: {
+  label: string; sub?: string; onPrev: () => void; onNext: () => void; title?: string;
+  period?: string; onSelect?: (p: string) => void;
+}) {
+  const { c, dark } = useTheme();
+  const [picking, setPicking] = React.useState(false);
   return (
     <View>
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingTop: 6 }}>
         <Pressable
           onPress={() => {
             haptic.tick();
-            onPrev();
+            if (period && onSelect) setPicking(true);
+            else onPrev();
           }}
-          onLongPress={onNext}
-          accessibilityLabel="الشهر السابق"
+          accessibilityLabel="اختار الشهر"
           style={({ pressed }) => ({
             flexDirection: 'row', alignItems: 'center', gap: 6, height: 38, paddingHorizontal: 14,
             borderRadius: 999,
@@ -193,6 +270,17 @@ export function MonthBar({
         <Text style={{ color: c.ink, fontSize: 34, fontWeight: '800', marginTop: 24 }}>{title}</Text>
       ) : null}
       {sub ? <Text style={{ color: c.muted, fontSize: 13, marginTop: 4 }}>{sub}</Text> : null}
+      {period && onSelect ? (
+        <MonthPicker
+          visible={picking}
+          period={period}
+          onClose={() => setPicking(false)}
+          onSelect={(p) => {
+            setPicking(false);
+            onSelect(p);
+          }}
+        />
+      ) : null}
     </View>
   );
 }

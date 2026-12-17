@@ -236,6 +236,7 @@ function Shell() {
             period={period}
             onPrev={() => setPeriod((p) => shiftMonth(p, -1))}
             onNext={() => setPeriod((p) => shiftMonth(p, 1))}
+            onSelectPeriod={setPeriod}
             goTo={goTo}
             onVoice={() => setVoiceOpen(true)}
             onAddManual={() => setTxForm({ open: true })}
@@ -247,6 +248,7 @@ function Shell() {
             period={period}
             onPrev={() => setPeriod((p) => shiftMonth(p, -1))}
             onNext={() => setPeriod((p) => shiftMonth(p, 1))}
+            onSelectPeriod={setPeriod}
             onEdit={(id) => setTxForm({ open: true, id })}
             onAdd={() => setTxForm({ open: true })}
           />
@@ -257,6 +259,7 @@ function Shell() {
             period={period}
             onPrev={() => setPeriod((p) => shiftMonth(p, -1))}
             onNext={() => setPeriod((p) => shiftMonth(p, 1))}
+            onSelectPeriod={setPeriod}
           />
         );
       case 'goals':

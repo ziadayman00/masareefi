@@ -9,6 +9,7 @@ import { categoryIcon } from '../domain/icons';
 import { categoryName, totals, txsOfPeriod } from '../domain/selectors';
 import type { Transaction } from '../domain/types';
 import { haptic } from '../haptics';
+import { MonthPicker } from '../components/Chrome';
 
 /**
  * العمليات — التصميم المعتمد: عنوان كبير، تلات أرقام، وبعدين الأيام.
@@ -16,15 +17,17 @@ import { haptic } from '../haptics';
  */
 
 export function TransactionsScreen({
-  period, onPrev, onNext, onEdit,
+  period, onPrev, onNext, onSelectPeriod, onEdit,
 }: {
   period: string;
   onPrev: () => void;
   onNext: () => void;
+  onSelectPeriod?: (p: string) => void;
   onEdit: (id: string) => void;
   onAdd?: () => void;
 }) {
   const { c, dark } = useTheme();
+  const [picking, setPicking] = React.useState(false);
   const { state } = useStore();
   const list = txsOfPeriod(state, period);
   const t = totals(list);
@@ -51,10 +54,10 @@ export function TransactionsScreen({
         <Pressable
           onPress={() => {
             haptic.tick();
-            onPrev();
+            if (onSelectPeriod) setPicking(true);
+            else onPrev();
           }}
-          onLongPress={onNext}
-          accessibilityLabel="الشهر السابق"
+          accessibilityLabel="اختار الشهر"
           style={({ pressed }) => ({
             flexDirection: 'row',
             alignItems: 'center',
@@ -84,6 +87,18 @@ export function TransactionsScreen({
       </View>
 
       <Text style={{ color: c.ink, fontSize: 34, fontWeight: '800', marginTop: 26 }}>العمليات</Text>
+
+      {onSelectPeriod ? (
+        <MonthPicker
+          visible={picking}
+          period={period}
+          onClose={() => setPicking(false)}
+          onSelect={(p) => {
+            setPicking(false);
+            onSelectPeriod(p);
+          }}
+        />
+      ) : null}
 
       <View style={{ flexDirection: 'row', marginTop: 26 }}>
         <Stat value={`+${fmt(t.income)}`} label="داخل" />

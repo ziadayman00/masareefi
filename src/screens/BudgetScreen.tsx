@@ -15,8 +15,8 @@ import { haptic } from '../haptics';
  * رقم كبير، شرطة رفيعة، وصفوف التصنيفات بشعر واحد بينها.
  */
 export function BudgetScreen({
-  period, onPrev, onNext,
-}: { period: string; onPrev: () => void; onNext: () => void }) {
+  period, onPrev, onNext, onSelectPeriod,
+}: { period: string; onPrev: () => void; onNext: () => void; onSelectPeriod?: (p: string) => void }) {
   const { c, dark } = useTheme();
   const { state, setBudget, copyBudget, play } = useStore();
   /* السقف بيتعرض منسّق وهو مش متعدّل، ورقم خام وهو متعدّل */
@@ -48,7 +48,10 @@ export function BudgetScreen({
       showsVerticalScrollIndicator={false}
       contentContainerStyle={{ paddingBottom: 120, paddingHorizontal: 22 }}
     >
-      <MonthBar label={monthLabel(period)} title="الميزانية" sub={sub} onPrev={onPrev} onNext={onNext} />
+      <MonthBar
+        label={monthLabel(period)} title="الميزانية" sub={sub}
+        onPrev={onPrev} onNext={onNext} period={period} onSelect={onSelectPeriod}
+      />
 
       {/* الرقم الكبير: فاضل من الميزانية */}
       <View style={{ alignItems: 'center', marginTop: 34 }}>
