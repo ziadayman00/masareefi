@@ -104,9 +104,8 @@ export function TransactionsScreen({
 
       <View
         style={{
-          minHeight: 50, flexDirection: 'row', alignItems: 'center', gap: 10,
-          marginTop: 26, paddingHorizontal: 14, borderRadius: 16,
-          borderWidth: 1, borderColor: c.line, backgroundColor: dark ? c.surface2 : 'rgba(255,255,255,0.7)',
+          minHeight: 46, flexDirection: 'row', alignItems: 'center', gap: 10,
+          marginTop: 30, paddingHorizontal: 2,
         }}
       >
         <Ionicons name="search-outline" size={19} color={c.muted} />

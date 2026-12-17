@@ -222,7 +222,7 @@ export function HomeScreen({
       </View>
 
       {comparison ? (
-        <View style={{ alignItems: 'center', marginTop: 24, paddingTop: 14, borderTopWidth: 1, borderTopColor: c.line }}>
+        <View style={{ alignItems: 'center', marginTop: 34 }}>
           <Text style={{ color: c.muted, fontSize: 12 }}>
             {comparison.comparedDays
               ? 'مقارنة بنفس عدد الأيام من الشهر اللي فات'
