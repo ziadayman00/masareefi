@@ -182,9 +182,11 @@ export function MonthPicker({
           onPress={() => undefined}
           style={{
             borderRadius: 26, overflow: 'hidden',
-            backgroundColor: dark ? '#131915' : '#FFFFFF',
-            shadowColor: '#0B1A14', shadowOpacity: dark ? 0.5 : 0.16,
-            shadowRadius: 30, shadowOffset: { width: 0, height: 14 }, elevation: 12,
+            backgroundColor: dark ? '#1F2823' : '#FFFFFF',
+            /* في الغامق الحافة لوحدها مش كفاية: السطح نفسه يبقى أعلى بفرق واضح */
+            borderWidth: dark ? 1 : 0, borderColor: 'rgba(255,255,255,0.10)',
+            shadowColor: '#000000', shadowOpacity: dark ? 0.65 : 0.16,
+            shadowRadius: 34, shadowOffset: { width: 0, height: 16 }, elevation: 14,
             paddingTop: 14, paddingBottom: 14,
             marginTop: insets.top ? 0 : 0,
           }}
