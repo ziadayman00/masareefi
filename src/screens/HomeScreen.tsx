@@ -45,7 +45,7 @@ function Circle({
         shadowOpacity: dark ? 0 : 0.10,
         shadowRadius: 12,
         shadowOffset: { width: 0, height: 5 },
-        elevation: dark ? 0 : 2,
+        elevation: 0,
       }}
     >
       <View style={{ width: 56, height: 56, alignItems: 'center', justifyContent: 'center' }}>

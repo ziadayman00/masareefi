@@ -77,11 +77,12 @@ export function MonthPill({ label, onPress }: { label: string; onPress: () => vo
       tint={dark ? 'rgba(28,14,6,0.25)' : 'rgba(255,246,228,0.34)'}
       style={{
         height: 38,
+        /* مفيش elevation على سطح شفاف: ظل أندرويد بيبان من جوه الزجاج وبيغسّله */
         shadowColor: '#0B1A14',
         shadowOpacity: dark ? 0 : 0.07,
         shadowRadius: 9,
         shadowOffset: { width: 0, height: 3 },
-        elevation: dark ? 0 : 2,
+        elevation: 0,
       }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 38, paddingHorizontal: 14 }}>
@@ -107,7 +108,7 @@ export function AvatarBubble({ letter = 'ز' }: { letter?: string }) {
         shadowOpacity: dark ? 0 : 0.07,
         shadowRadius: 9,
         shadowOffset: { width: 0, height: 3 },
-        elevation: dark ? 0 : 2,
+        elevation: 0,
       }}
     >
       <View style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
