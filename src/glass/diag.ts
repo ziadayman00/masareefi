@@ -11,6 +11,11 @@ export interface GlassDiag {
   /** شيدر الـ backdrop اترجم على الجهاز */
   shaderOk: boolean;
   shaderError: string | null;
+  /** كل شيدر لوحده، وخطؤه كامل من غير قص */
+  liquidOk: boolean;
+  rimOk: boolean;
+  liquidError: string | null;
+  rimError: string | null;
   /** بلور خلفي حقيقي من النظام (أندرويد 12+) */
   blurSupported: boolean;
   /** آخر محاولة التقاط backdrop */
@@ -28,6 +33,10 @@ export interface GlassDiag {
 let state: GlassDiag = {
   shaderOk: false,
   shaderError: null,
+  liquidOk: false,
+  rimOk: false,
+  liquidError: null,
+  rimError: null,
   blurSupported: Platform.OS === 'android' ? Number(Platform.Version) >= 31 : true,
   captureOk: false,
   captureMs: null,

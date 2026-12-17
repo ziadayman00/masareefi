@@ -409,7 +409,8 @@ export function SettingsScreen({
             ['الفريمات دلوقتي', perf.fps ? `${perf.fps} في التانية` : 'لسه بيقيس'],
             ['أسوأ ٥٪ من الفريمات', perf.p95 ? `${perf.p95} مللي` : '—'],
             ['مسار الزجاج', glass ? tierLabel(glass.tier) : '—'],
-            ['شيدر الإزاحة', glass?.shaderOk ? 'اتترجم على الجهاز' : glass?.shaderError ? `فشل: ${glass.shaderError.slice(0, 40)}` : '—'],
+            ['شيدر الإزاحة', glass?.liquidOk ? 'اتترجم على الجهاز' : glass?.liquidError ? 'فشل' : '—'],
+            ['شيدر الحرف', glass?.rimOk ? 'اتترجم على الجهاز' : glass?.rimError ? 'فشل' : '—'],
             ['بلور النظام', blurHardwareSupported ? 'مدعوم' : `مش مدعوم (أندرويد ${glass?.android ?? '?'} أقل من 12)`],
             ['آخر التقاط للخلفية', glass?.captureOk ? `${glass.captureMs} مللي · ${Math.round((glass.captureBytes ?? 0) / 1024)} كيلو · ${glass.captures} مرة` : glass?.captureFails ? `فشل ${glass.captureFails} مرة` : 'لسه'],
             ['التراجع التلقائي', perf.blurAllowed ? 'البلور شغال' : 'نزل لسطح ثابت'],
@@ -428,6 +429,21 @@ export function SettingsScreen({
               <Text style={{ color: c.ink2, fontSize: type.small, fontWeight: '700', writingDirection: 'rtl' }}>{v}</Text>
             </View>
           ))}
+          {glass?.liquidError || glass?.rimError ? (
+            <Text
+              selectable
+              style={{
+                color: c.danger,
+                fontSize: type.tiny,
+                lineHeight: 20,
+                marginTop: space.md,
+                writingDirection: 'ltr',
+                textAlign: 'left',
+              }}
+            >
+              {[glass?.liquidError, glass?.rimError].filter(Boolean).join('\n')}
+            </Text>
+          ) : null}
           {blurHardwareSupported && !perf.blurAllowed ? (
             <Button title="جرّب البلور تاني" small block onPress={() => retryBlur()} style={{ marginTop: space.md }} />
           ) : null}

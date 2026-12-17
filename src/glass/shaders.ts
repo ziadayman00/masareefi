@@ -16,7 +16,7 @@ uniform shader image;
 uniform float2 origin;
 uniform float2 size;
 uniform float radius;
-uniform float refract;
+uniform float refr;
 uniform float blurAmt;
 uniform float2 press;
 uniform float pressAmt;
@@ -32,9 +32,9 @@ half4 tap(float2 p) {
 }
 
 half4 main(float2 xy) {
-  float2 half = size * 0.5;
-  float2 p = xy - origin - half;
-  float d = sdRR(p, half, radius);
+  float2 hs = size * 0.5;
+  float2 p = xy - origin - hs;
+  float d = sdRR(p, hs, radius);
 
   float inside = 1.0 - smoothstep(-1.0, 1.0, d);
   // حزام الحرف: 1 عند الحد، بيخفّ على 18 بكسل لجوه
@@ -42,13 +42,13 @@ half4 main(float2 xy) {
 
   // اتجاه العمودي على الحرف من تدرّج دالة المسافة
   float2 g = float2(
-    sdRR(p + float2(1.0, 0.0), half, radius) - d,
-    sdRR(p + float2(0.0, 1.0), half, radius) - d
+    sdRR(p + float2(1.0, 0.0), hs, radius) - d,
+    sdRR(p + float2(0.0, 1.0), hs, radius) - d
   );
   float2 n = normalize(g + float2(1e-5, 1e-5));
 
   // الإزاحة: بتكبر عند الحرف، وبتزيد لحظة الضغط
-  float amt = refract * pow(band, 1.5) * (1.0 + pressAmt * 0.9);
+  float amt = refr * pow(band, 1.5) * (1.0 + pressAmt * 0.9);
   float2 uv = xy - n * amt;
 
   // تشتيح لوني بسيط على الحرف
@@ -109,16 +109,16 @@ float sdRR(float2 p, float2 b, float r) {
 }
 
 half4 main(float2 xy) {
-  float2 half = size * 0.5;
-  float2 p = xy - half;
-  float d = sdRR(p, half, radius);
+  float2 hs = size * 0.5;
+  float2 p = xy - hs;
+  float d = sdRR(p, hs, radius);
 
   float inside = 1.0 - smoothstep(-1.0, 1.0, d);
   float band = inside * (1.0 - smoothstep(-14.0, -1.0, d));
 
   float2 g = float2(
-    sdRR(p + float2(1.0, 0.0), half, radius) - d,
-    sdRR(p + float2(0.0, 1.0), half, radius) - d
+    sdRR(p + float2(1.0, 0.0), hs, radius) - d,
+    sdRR(p + float2(0.0, 1.0), hs, radius) - d
   );
   float2 n = normalize(g + float2(1e-5, 1e-5));
   float2 l = normalize(light);
@@ -143,33 +143,47 @@ half4 main(float2 xy) {
 let liquid: SkRuntimeEffect | null = null;
 let rim: SkRuntimeEffect | null = null;
 let tried = false;
+let liquidError: string | null = null;
+let rimError: string | null = null;
 
 export interface ShaderState {
   liquid: boolean;
   rim: boolean;
+  /** أول خطأ موجود، للتوافق */
   error: string | null;
+  /** خطأ كل شيدر لوحده — الشاشة بتعرض الاتنين، لأن واحد بس مش كفاية */
+  liquidError: string | null;
+  rimError: string | null;
 }
 
 /** بيترجم الشيدر مرة واحدة، وبيرجّع حالة حقيقية للشاشة التشخيصية */
 export function ensureShaders(): ShaderState {
-  if (tried) return { liquid: !!liquid, rim: !!rim, error: shaderError };
+  if (tried) return state();
   tried = true;
   try {
     liquid = Skia.RuntimeEffect.Make(LIQUID_SRC);
-    if (!liquid) shaderError = 'LIQUID_SRC: Skia رجّع null من RuntimeEffect.Make';
+    if (!liquid) liquidError = 'LIQUID_SRC: Skia رجّع null من RuntimeEffect.Make';
   } catch (e) {
-    shaderError = `LIQUID_SRC: ${String(e)}`;
+    liquidError = `LIQUID_SRC: ${String(e)}`;
   }
   try {
     rim = Skia.RuntimeEffect.Make(RIM_SRC);
-    if (!rim && !shaderError) shaderError = 'RIM_SRC: Skia رجّع null من RuntimeEffect.Make';
+    if (!rim) rimError = 'RIM_SRC: Skia رجّع null من RuntimeEffect.Make';
   } catch (e) {
-    shaderError = `RIM_SRC: ${String(e)}`;
+    rimError = `RIM_SRC: ${String(e)}`;
   }
-  return { liquid: !!liquid, rim: !!rim, error: shaderError };
+  return state();
 }
 
-let shaderError: string | null = null;
+function state(): ShaderState {
+  return {
+    liquid: !!liquid,
+    rim: !!rim,
+    error: liquidError ?? rimError,
+    liquidError,
+    rimError,
+  };
+}
 
 export function liquidEffect(): SkRuntimeEffect | null {
   ensureShaders();

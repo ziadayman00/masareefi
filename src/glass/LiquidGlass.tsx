@@ -22,8 +22,21 @@ import { noteCapture, screenSize, setGlassDiag } from './diag';
  *     الحرف واللمعة، من غير بلور.
  */
 
-/** التقاط واحد بيتشارك بين كل أسطح الشاشة: نفس الصورة، مش خمس مرات */
-const captureCache = new Map<string, string>();
+/**
+ * التقاط واحد لكل شاشة، مش واحد لكل سطح.
+ *
+ * كل الأسطح على الشاشة بتصوّر نفس الحاجة: الشاشة اللي وراها. فالصورة بتتاخد
+ * مرة واحدة، وأول سطح بيطلبها بيبدأ التصوير، والباقي بيستنى نفس الوعد وياخد
+ * نفس الصورة. قبل كده كان كل بيل وأفاتار ودايرة بيصوّر الشاشة من أول وجديد:
+ * خمس التقطات، ٤٢٨ مللي كل واحدة.
+ *
+ * والتصوير بنص الدقة: الشيدر بيزوّم ويعمل بلور، فالنص كفاية وبيوفّر وقت
+ * الضغط والتشفير.
+ */
+type Shot = { uri: string; at: number };
+const backdropCache = new WeakMap<object, Shot>();
+const inflight = new WeakMap<object, Promise<string>>();
+const CAPTURE_TTL_MS = 15000;
 
 export const blurHardwareSupported =
   Platform.OS === 'ios' || (Platform.OS === 'android' && Number(Platform.Version) >= 31);
@@ -80,37 +93,59 @@ export function LiquidGlass({
     setGlassDiag({
       shaderOk: shaders.liquid && shaders.rim,
       shaderError: shaders.error,
+      liquidOk: shaders.liquid,
+      rimOk: shaders.rim,
+      liquidError: shaders.liquidError,
+      rimError: shaders.rimError,
       blurSupported: blurHardwareSupported,
       screen: `${screen.w}×${screen.h}`,
     });
   }, [shaders, screen]);
 
-  /* التقاط الـ backdrop */
+  /* التقاط الـ backdrop: مرة واحدة لكل شاشة، ومشتركة بين كل أسطحها */
   useEffect(() => {
-    if (!captureTarget?.current) return;
-    if (captureKey) {
-      const hit = captureCache.get(String(captureKey));
-      if (hit) {
-        setUri(hit);
-        return;
-      }
-    }
+    const target = captureTarget?.current;
+    if (!target) return;
     let alive = true;
-    const t0 = Date.now();
+
+    const cached = backdropCache.get(target);
+    if (cached && Date.now() - cached.at < CAPTURE_TTL_MS) {
+      setUri(cached.uri);
+      return;
+    }
+
     const grab = captureRef as unknown as (r: unknown, o?: object) => Promise<string>;
-    grab(captureTarget, { format: 'jpg', quality: 0.55, result: 'data-uri' })
-      .then((data) => {
-        if (!alive) return;
-        const ms = Date.now() - t0;
-        if (captureKey) captureCache.set(String(captureKey), data);
-        setUri(data);
-        noteCapture(true, ms, Math.round((data.length * 3) / 4));
+    let pending = inflight.get(target);
+    if (!pending) {
+      const t0 = Date.now();
+      const box0 = screenSize();
+      pending = grab(target, {
+        format: 'jpg',
+        quality: 0.5,
+        result: 'data-uri',
+        width: Math.round(box0.w * 0.5),
+        height: Math.round(box0.h * 0.5),
       })
-      .catch((e) => {
-        if (!alive) return;
-        noteCapture(false, Date.now() - t0, 0);
-        setGlassDiag({ shaderError: `capture: ${String(e)}` });
-      });
+        .then((data) => {
+          noteCapture(true, Date.now() - t0, Math.round((data.length * 3) / 4));
+          backdropCache.set(target, { uri: data, at: Date.now() });
+          return data;
+        })
+        .catch((e) => {
+          noteCapture(false, Date.now() - t0, 0);
+          setGlassDiag({ shaderError: `capture: ${String(e)}` });
+          return '';
+        })
+        .finally(() => {
+          inflight.delete(target);
+        });
+      inflight.set(target, pending);
+    }
+
+    pending.then((data) => {
+      if (alive && data) setUri(data);
+    });
+
     return () => {
       alive = false;
     };
@@ -158,7 +193,7 @@ export function LiquidGlass({
       origin: [origin.x, origin.y],
       size: [size.w, size.h],
       radius: corner,
-      refract: 16,
+      refr: 16,
       blurAmt: 3.2,
       press: [origin.x + (pressAt.x || size.w / 2), origin.y + (pressAt.y || size.h / 2)],
       pressAmt,
