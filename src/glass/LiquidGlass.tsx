@@ -184,7 +184,12 @@ export function LiquidGlass({
     <Animated.View
       ref={box}
       onLayout={onLayout}
-      style={[{ borderRadius: radius, transform: [{ scale }], overflow: 'hidden' }, style]}
+      style={[
+        /* أرضية أمان: لو الشيدر أو الالتقاط فشل على جهاز، السطح يفضل زجاج
+           ثابت بلون الثيم بدل ما يبان فاضي أو أسود */
+        { borderRadius: radius, transform: [{ scale }], overflow: 'hidden', backgroundColor: tint ?? c.glass },
+        style,
+      ]}
     >
       {/* ١) الأساس */}
       {frozen && image && liquid ? (
