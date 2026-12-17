@@ -102,7 +102,8 @@ export function HomeScreen({
   const topAmount = top ? top[1] : 1;
   const topPct = spent > 0 && top ? Math.round((top[1] / spent) * 100) : 0;
   const avg = days.elapsed > 0 ? Math.round(spent / days.elapsed) : 0;
-  const left = t.income - t.expense;
+  /* نفس أساس الهيرو: التحويش مش مصروف، فمش بيتخصم من الفاضل */
+  const left = t.income - spent;
   const recent = list.slice(0, 2);
 
   return (
