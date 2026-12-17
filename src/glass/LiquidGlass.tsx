@@ -34,6 +34,7 @@ export function LiquidGlass({
   accessibilityLabel,
   captureTarget,
   captureKey,
+  tint,
 }: {
   children?: React.ReactNode;
   style?: StyleProp<ViewStyle>;
@@ -46,6 +47,8 @@ export function LiquidGlass({
   captureTarget?: React.RefObject<React.ComponentRef<typeof View> | null>;
   /** لما بيتغير بيتعمل التقاط جديد */
   captureKey?: string | number;
+  /** لون الزجاج في المسار الثابت (ويب / أندرويد قديم) بدل الأبيض السادة */
+  tint?: string;
 }) {
   const { c, dark } = useTheme();
   const box = useRef<React.ComponentRef<typeof View> | null>(null);
@@ -181,7 +184,7 @@ export function LiquidGlass({
           style={StyleSheet.absoluteFill}
         />
       ) : (
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: c.glass }]} />
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: tint ?? c.glass }]} />
       )}
 
       {/* ٢) حرف الشيدر فوق أي مسار */}

@@ -6,6 +6,7 @@ import type { StyleProp, TextStyle, ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme } from './theme';
+import { LiquidGlass } from './glass/LiquidGlass';
 
 /* ============================================================================
    مكوّنات الواجهة. كل لون ومسافة من الثيم، ومفيش لون مكتوب في شاشة.
@@ -61,6 +62,58 @@ export function Screen({ children, style }: { children: React.ReactNode; style?:
       <Backdrop />
       <View style={{ flex: 1, paddingHorizontal: 24 }}>{children}</View>
     </View>
+  );
+}
+
+/** حبة الشهر: زجاج سايل حقيقي. الشيفرون على شمال الكلام زي الموك. */
+export function MonthPill({ label, onPress }: { label: string; onPress: () => void }) {
+  const { c, dark } = useTheme();
+  return (
+    <LiquidGlass
+      corner={19}
+      intensity={26}
+      onPress={onPress}
+      accessibilityLabel="اختار الشهر"
+      tint={dark ? 'rgba(28,14,6,0.25)' : 'rgba(255,246,228,0.34)'}
+      style={{
+        height: 38,
+        shadowColor: '#0B1A14',
+        shadowOpacity: dark ? 0 : 0.07,
+        shadowRadius: 9,
+        shadowOffset: { width: 0, height: 3 },
+        elevation: dark ? 0 : 2,
+      }}
+    >
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 38, paddingHorizontal: 14 }}>
+        <Text style={{ color: dark ? c.ink2 : '#5F6661', fontSize: 14.5, fontWeight: '600' }}>{label}</Text>
+        <Ionicons name="chevron-down" size={15} color={c.ink2} />
+      </View>
+    </LiquidGlass>
+  );
+}
+
+/** الأفاتار: نفس الزجاج، فبياخد دفء الخلفية زي الموك بدل ما يكون أبيض سادة. */
+export function AvatarBubble({ letter = 'ز' }: { letter?: string }) {
+  const { c, dark } = useTheme();
+  return (
+    <LiquidGlass
+      corner={20}
+      intensity={24}
+      tint={dark ? 'rgba(255,255,255,0.06)' : 'rgba(255,246,228,0.72)'}
+      style={{
+        width: 40,
+        height: 40,
+        shadowColor: '#0B1A14',
+        shadowOpacity: dark ? 0 : 0.07,
+        shadowRadius: 9,
+        shadowOffset: { width: 0, height: 3 },
+        elevation: dark ? 0 : 2,
+      }}
+    >
+      <View style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
+        <Text style={{ color: c.ink, fontSize: 16, fontWeight: '700' }}>{letter}</Text>
+      </View>
+    </LiquidGlass>
   );
 }
 

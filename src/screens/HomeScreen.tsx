@@ -2,7 +2,7 @@ import React from 'react';
 import { Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme';
-import { CatChip } from '../ui';
+import { AvatarBubble, CatChip, MonthPill } from '../ui';
 import { useStore } from '../store';
 import { curSym, fmt, monthLabel } from '../domain/format';
 import { periodDays } from '../domain/periodStats';
@@ -114,45 +114,16 @@ export function HomeScreen({
     >
       {/* صف الشهر + الأفاتار */}
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 6 }}>
-        <View
-          style={{
-            width: 40,
-            height: 40,
-            borderRadius: 999,
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: dark ? 'rgba(255,255,255,0.08)' : '#FFFFFF',
-            shadowColor: '#0B1A14',
-            shadowOpacity: dark ? 0 : 0.08,
-            shadowRadius: 10,
-            shadowOffset: { width: 0, height: 4 },
-            elevation: dark ? 0 : 2,
-          }}
-        >
-          <Text style={{ color: c.ink, fontSize: 16, fontWeight: '700' }}>ز</Text>
-        </View>
+        <AvatarBubble />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <Pressable
+        <MonthPill
+          label={monthLabel(period)}
           onPress={() => {
             haptic.tick();
             if (onSelectPeriod) setPicking(true);
             else onPrev();
           }}
-          accessibilityLabel="اختار الشهر"
-          style={({ pressed }) => ({
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 6,
-            height: 38,
-            paddingHorizontal: 14,
-            borderRadius: 999,
-            backgroundColor: dark ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.72)',
-            opacity: pressed ? 0.7 : 1,
-          })}
-        >
-          <Text style={{ color: dark ? c.ink2 : '#5F6661', fontSize: 14.5, fontWeight: '600' }}>{monthLabel(period)}</Text>
-          <Ionicons name="chevron-down" size={15} color={c.ink2} />
-        </Pressable>
+        />
         </View>
       </View>
 

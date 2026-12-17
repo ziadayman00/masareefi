@@ -113,8 +113,6 @@ export function TabBar({
         justifyContent: 'space-around',
         paddingTop: 12,
         paddingBottom: 8,
-        borderTopWidth: 1,
-        borderTopColor: dark ? 'rgba(255,255,255,0.10)' : 'rgba(11,13,12,0.08)',
         backgroundColor: 'transparent',
       }}
     >
