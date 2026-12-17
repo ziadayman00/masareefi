@@ -24,6 +24,13 @@ import { noteCapture, screenSize, setGlassDiag } from './diag';
 export const blurHardwareSupported =
   Platform.OS === 'ios' || (Platform.OS === 'android' && Number(Platform.Version) >= 31);
 
+/**
+ * البلور الأصلي بيتكسى بـ ٨ أضلاع على أندرويد: الـ BlurView بيرسم حرفه بنفسه
+ * بمضلّع تقريبي، فالدواير بتطلع مثمّنة جوّه الإطار الدايري. فبنستخدمه على iOS
+ * بس، وأندرويد بياخد سطح الزجاج الثابت اللي بيتقصّ من إطار الأب (دايري فعلاً).
+ */
+const useNativeBlurView = Platform.OS === 'ios' && blurHardwareSupported;
+
 export function LiquidGlass({
   children,
   style,
@@ -128,7 +135,7 @@ export function LiquidGlass({
   };
 
   const frozen = !!(image && size.w > 0 && liquid);
-  const tier = frozen ? 'shader' : blurHardwareSupported && shaders.rim ? 'blur' : 'static';
+  const tier = frozen ? 'shader' : useNativeBlurView && shaders.rim ? 'blur' : 'static';
 
   useEffect(() => {
     setGlassDiag({ tier });
@@ -176,7 +183,7 @@ export function LiquidGlass({
             </SkImage>
           </Group>
         </Canvas>
-      ) : blurHardwareSupported ? (
+      ) : useNativeBlurView ? (
         <BlurView
           intensity={intensity}
           tint={c.glassTint}
