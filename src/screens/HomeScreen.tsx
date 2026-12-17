@@ -207,22 +207,22 @@ export function HomeScreen({
             flexDirection: 'row',
             alignItems: 'center',
             justifyContent: 'center',
-            gap: 6,
+            gap: 8,
             paddingHorizontal: 10,
             overflow: 'hidden',
             backgroundColor: c.accent,
             transform: [{ scale: pressed ? 0.98 : 1 }],
           })}
         >
+          <Ionicons name="add" size={18} color={c.onAccent} />
           <Text
             numberOfLines={1}
             adjustsFontSizeToFit
-            minimumFontScale={0.8}
-            style={{ color: c.onAccent, fontSize: 16, fontWeight: '700', flexShrink: 1, textAlign: 'center' }}
+            minimumFontScale={0.85}
+            style={{ color: c.onAccent, fontSize: 15, fontWeight: '700', flexShrink: 1, textAlign: 'center' }}
           >
             سجّل مصروف
           </Text>
-          <Ionicons name="add" size={18} color={c.onAccent} />
         </Pressable>
         <Circle icon="mic-outline" label="سجّل بالصوت" onPress={onVoice} />
         <Circle icon="disc-outline" label="التحويش" onPress={() => goTo('goals')} />
