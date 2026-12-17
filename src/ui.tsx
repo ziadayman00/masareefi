@@ -51,6 +51,15 @@ export function Backdrop() {
         end={{ x: 0.5, y: 1 }}
         style={StyleSheet.absoluteFill}
       />
+      {/* الطبقة الرابعة: غمقة باردة هادية في النص، عشان المجال ميبقاش مسطّح تحت الهيرو */}
+      <LinearGradient
+        pointerEvents="none"
+        colors={[fade(dark ? '#0B1512' : '#E9EFEC'), dark ? '#0B1512' : '#E9EFEC', fade(dark ? '#0B1512' : '#E9EFEC')]}
+        locations={[0.3, 0.74, 0.97]}
+        start={{ x: 0.5, y: 0.15 }}
+        end={{ x: 0.5, y: 1 }}
+        style={StyleSheet.absoluteFill}
+      />
     </View>
   );
 }

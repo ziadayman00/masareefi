@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Animated, Easing, Platform, Pressable, StyleSheet, View } from 'react-native';
 import type { LayoutChangeEvent, StyleProp, ViewStyle } from 'react-native';
 import { BlurView } from 'expo-blur';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Canvas, Fill, Group, Image as SkImage, RuntimeShader, Shader, useImage } from '@shopify/react-native-skia';
 import { captureRef } from 'react-native-view-shot';
 import { useTheme } from '../theme';
@@ -191,7 +192,18 @@ export function LiquidGlass({
           style={StyleSheet.absoluteFill}
         />
       ) : (
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: tint ?? c.glass }]} />
+        <>
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: tint ?? c.glass }]} />
+          {/* لمعة زجاج ثابتة: ضوء من فوق بيتلاشى لتحت، عشان السطح يقرا زجاج مش شريحة سادة */}
+          <LinearGradient
+            pointerEvents="none"
+            colors={['rgba(255,255,255,0.40)', 'rgba(255,255,255,0.16)', 'rgba(255,255,255,0.04)']}
+            locations={[0, 0.55, 1]}
+            start={{ x: 0.5, y: 0 }}
+            end={{ x: 0.5, y: 1 }}
+            style={StyleSheet.absoluteFill}
+          />
+        </>
       )}
 
       {/* ٢) حرف الشيدر فوق أي مسار */}
