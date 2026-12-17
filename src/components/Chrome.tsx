@@ -133,15 +133,13 @@ export function TabBar({
             <Ionicons
               name={active ? it.on : it.icon}
               size={22}
-              color={active ? c.ink : c.muted}
-              style={{ opacity: active ? 1 : 0.34 }}
+              color={active ? c.ink : (dark ? c.muted : '#747B75')}
             />
             <Text
               style={{
                 fontSize: 10.5,
                 fontWeight: active ? '700' : '600',
-                color: active ? c.ink : c.muted,
-                opacity: active ? 1 : 0.5,
+                color: active ? c.ink : (dark ? c.muted : '#747B75'),
               }}
             >
               {it.label}
