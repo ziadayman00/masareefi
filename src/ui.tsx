@@ -317,13 +317,19 @@ export function Segmented<T extends string>({
 }: { options: { value: T; label: string }[]; value: T; onChange: (v: T) => void }) {
   const { c, radius, space, type, dark } = useTheme();
   return (
+    <LiquidGlass
+      corner={23}
+      intensity={22}
+      tint={dark ? 'rgba(28,14,6,0.25)' : 'rgba(255,246,228,0.34)'}
+      style={{ height: 46 }}
+    >
     <View
       style={{
         flexDirection: 'row',
         padding: 3,
         gap: 3,
-        backgroundColor: dark ? 'rgba(255,255,255,0.06)' : 'rgba(11,13,12,0.045)',
-        borderRadius: 999,
+        height: 46,
+        borderRadius: 23,
       }}
     >
       {options.map((o) => {
@@ -358,6 +364,7 @@ export function Segmented<T extends string>({
         );
       })}
     </View>
+    </LiquidGlass>
   );
 }
 

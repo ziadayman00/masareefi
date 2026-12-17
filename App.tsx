@@ -262,6 +262,7 @@ function Shell() {
             onPrev={() => setPeriod((p) => shiftMonth(p, -1))}
             onNext={() => setPeriod((p) => shiftMonth(p, 1))}
             onSelectPeriod={setPeriod}
+            onSettings={() => goTo('settings')}
           />
         );
       case 'goals':

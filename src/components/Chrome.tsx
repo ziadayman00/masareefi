@@ -5,6 +5,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme';
 import { LiquidGlass } from '../glass/LiquidGlass';
+import { AvatarBubble, MonthPill } from '../ui';
 import { haptic } from '../haptics';
 import { monthLabel, shiftMonth } from '../domain/format';
 import type { TabId } from '../domain/types';
@@ -226,43 +227,34 @@ export function MonthPicker({
 }
 
 export function MonthBar({
-  label, sub, onPrev, onNext, title, period, onSelect,
+  label, sub, onPrev, onNext, title, period, onSelect, onSettings,
 }: {
   label: string; sub?: string; onPrev: () => void; onNext: () => void; title?: string;
-  period?: string; onSelect?: (p: string) => void;
+  period?: string; onSelect?: (p: string) => void; onSettings?: () => void;
 }) {
   const { c, dark } = useTheme();
   const [picking, setPicking] = React.useState(false);
   return (
     <View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', paddingTop: 6 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 6 }}>
         <Pressable
+          onPress={() => (onSettings ? onSettings() : undefined)}
+          accessibilityRole="button"
+          accessibilityLabel="الإعدادات"
+          hitSlop={12}
+          disabled={!onSettings}
+          style={({ pressed }) => ({ opacity: pressed ? 0.75 : 1 })}
+        >
+          <AvatarBubble />
+        </Pressable>
+        <MonthPill
+          label={label}
           onPress={() => {
             haptic.tick();
             if (period && onSelect) setPicking(true);
             else onPrev();
           }}
-          accessibilityLabel="اختار الشهر"
-          style={({ pressed }) => ({
-            flexDirection: 'row', alignItems: 'center', gap: 6, height: 38, paddingHorizontal: 14,
-            borderRadius: 999,
-            backgroundColor: dark ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.72)',
-            opacity: pressed ? 0.7 : 1,
-          })}
-        >
-          <Ionicons name="chevron-down" size={15} color={c.ink2} />
-          <Text style={{ color: c.ink, fontSize: 14.5, fontWeight: '700' }}>{label}</Text>
-        </Pressable>
-        <View style={{ marginStart: 'auto' }}>
-          <View
-            style={{
-              width: 40, height: 40, borderRadius: 999, alignItems: 'center', justifyContent: 'center',
-              backgroundColor: dark ? 'rgba(255,255,255,0.08)' : '#FFFFFF',
-            }}
-          >
-            <Text style={{ color: c.ink, fontSize: 16, fontWeight: '700' }}>ز</Text>
-          </View>
-        </View>
+        />
       </View>
       {title ? (
         <Text style={{ color: c.ink, fontSize: 34, fontWeight: '800', marginTop: 24 }}>{title}</Text>
