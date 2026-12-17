@@ -3,6 +3,7 @@ import { Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme';
 import { AvatarBubble, CatChip, MonthPill } from '../ui';
+import { LiquidGlass } from '../glass/LiquidGlass';
 import { useStore } from '../store';
 import { curSym, fmt, monthLabel } from '../domain/format';
 import { periodDays } from '../domain/periodStats';
@@ -28,30 +29,29 @@ function Circle({
 }) {
   const { c, dark } = useTheme();
   return (
-    <Pressable
+    <LiquidGlass
+      corner={28}
+      intensity={26}
       onPress={() => {
         haptic.tick();
         onPress();
       }}
-      accessibilityRole="button"
       accessibilityLabel={label}
-      style={({ pressed }) => ({
+      tint={dark ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,252,0.62)'}
+      style={{
         width: 56,
         height: 56,
-        borderRadius: 999,
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: dark ? 'rgba(255,255,255,0.07)' : '#FFFFFF',
         shadowColor: '#0B1A14',
         shadowOpacity: dark ? 0 : 0.10,
         shadowRadius: 12,
         shadowOffset: { width: 0, height: 5 },
         elevation: dark ? 0 : 2,
-        transform: [{ scale: pressed ? 0.96 : 1 }],
-      })}
+      }}
     >
-      {children ?? (icon ? <Ionicons name={icon} size={22} color={c.ink} /> : null)}
-    </Pressable>
+      <View style={{ width: 56, height: 56, alignItems: 'center', justifyContent: 'center' }}>
+        {children ?? (icon ? <Ionicons name={icon} size={22} color={c.ink} /> : null)}
+      </View>
+    </LiquidGlass>
   );
 }
 
