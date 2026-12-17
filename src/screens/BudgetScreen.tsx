@@ -148,6 +148,9 @@ export function BudgetScreen({
                   fontWeight: cap > 0 ? '700' : '500',
                   writingDirection: 'ltr',
                   padding: 0,
+                  borderBottomWidth: 1,
+                  borderBottomColor: cap > 0 ? c.line2 : c.line,
+                  paddingBottom: 2,
                 }}
               />
             </View>

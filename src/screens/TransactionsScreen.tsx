@@ -109,6 +109,7 @@ export function TransactionsScreen({
                   onEdit(tx.id);
                 }}
                 accessibilityRole="button"
+                accessibilityLabel={`${tx.note || categoryName(state, tx.categoryId)} ${fmt(tx.amount)}`}
                 style={({ pressed }) => ({
                   flexDirection: 'row',
                   alignItems: 'center',

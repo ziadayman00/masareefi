@@ -160,6 +160,7 @@ export function GoalsScreen({
                   onDeposit(g.id);
                 }}
                 accessibilityRole="button"
+                accessibilityLabel={`زوّد في ${g.name}`}
                 style={({ pressed }) => ({ opacity: pressed ? 0.55 : 1, flexDirection: 'row', alignItems: 'center', gap: 6 })}
               >
                 <Ionicons name="add" size={16} color={c.ink} />
@@ -171,6 +172,7 @@ export function GoalsScreen({
                   onEdit(g.id);
                 }}
                 accessibilityRole="button"
+                accessibilityLabel={`تعديل ${g.name}`}
                 style={({ pressed }) => ({ opacity: pressed ? 0.55 : 1 })}
               >
                 <Text style={{ color: c.muted, fontSize: 14, fontWeight: '600' }}>تعديل</Text>

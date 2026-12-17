@@ -51,11 +51,21 @@ export function Gam3eyatScreen({ onAdd }: { onAdd: () => void }) {
         >
           <Text style={{ color: c.ink, fontSize: 16, fontWeight: '700' }}>ز</Text>
         </View>
-        <View>
-          <View style={{ width: 40, height: 40, borderRadius: 999, alignItems: 'center', justifyContent: 'center', ...glass }}>
-            <Ionicons name="ellipsis-horizontal" size={18} color={c.ink2} />
-          </View>
-        </View>
+        <Pressable
+          onPress={() => {
+            haptic.select();
+            onAdd();
+          }}
+          accessibilityRole="button"
+          accessibilityLabel="جمعية جديدة"
+          hitSlop={12}
+          style={({ pressed }) => ({
+            width: 40, height: 40, borderRadius: 999, alignItems: 'center', justifyContent: 'center',
+            opacity: pressed ? 0.7 : 1, ...glass,
+          })}
+        >
+          <Ionicons name="ellipsis-horizontal" size={18} color={c.ink2} />
+        </Pressable>
       </View>
 
       <Text style={{ color: c.ink, fontSize: 34, fontWeight: '800', marginTop: 16 }}>الجمعيات</Text>
