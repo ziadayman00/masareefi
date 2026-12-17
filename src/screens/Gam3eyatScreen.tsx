@@ -126,14 +126,14 @@ export function Gam3eyatScreen({ onAdd }: { onAdd: () => void }) {
             ))}
           </View>
 
-          {/* شرطات التقدم */}
-          <View style={{ flexDirection: 'row', gap: 4, marginTop: 18 }}>
+          {/* شرطات التقدم — بنفس ترتيب الدواير، أول عضو على الشمال */}
+          <View style={{ flexDirection: 'row', gap: 4, marginTop: 18, direction: 'rtl' }}>
             {mine.members.map((_, i) => (
               <View
                 key={i}
                 style={{
                   flex: 1, height: 2, borderRadius: 99,
-                  backgroundColor: i < st.paidCount ? c.ink : c.track,
+                  backgroundColor: mine.members.length - 1 - i < st.paidCount ? c.ink : c.track,
                 }}
               />
             ))}
@@ -180,7 +180,7 @@ export function Gam3eyatScreen({ onAdd }: { onAdd: () => void }) {
                   </Text>
                 </View>
               </View>
-              <View style={{ flexDirection: 'row', gap: 4, marginTop: 10 }}>
+              <View style={{ flexDirection: 'row', gap: 4, marginTop: 10, direction: 'rtl' }}>
                 {list[1].members.map((_, i) => (
                   <View key={i} style={{ flex: 1, height: 2, borderRadius: 99, backgroundColor: c.track }} />
                 ))}

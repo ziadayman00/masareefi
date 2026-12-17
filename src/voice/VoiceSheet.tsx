@@ -491,7 +491,7 @@ export function VoiceSheet({
               <Text style={{ color: c.ink, fontSize: 15, fontWeight: '700' }}>
                 سجّل مصروف
               </Text>
-              <View style={{ position: 'absolute', right: 0 }}>
+              <View style={{ position: 'absolute', end: 0 }}>
                 <Pressable
                   onPress={close}
                   accessibilityLabel="إغلاق"

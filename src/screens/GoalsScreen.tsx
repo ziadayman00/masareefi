@@ -109,17 +109,8 @@ export function GoalsScreen({
         </View>
         {targetTotal > 0 ? (
           <>
-            <View style={{ height: 2, alignSelf: 'stretch', backgroundColor: c.track, marginTop: 18, overflow: 'hidden' }}>
-              <View
-                style={{
-                  position: 'absolute',
-                  right: 0,
-                  top: 0,
-                  bottom: 0,
-                  width: `${Math.max(2, pctAll)}%`,
-                  backgroundColor: c.ink,
-                }}
-              />
+            <View style={{ height: 2, alignSelf: 'stretch', backgroundColor: c.track, marginTop: 18, flexDirection: 'row', direction: 'rtl' }}>
+              <View style={{ width: `${Math.max(2, pctAll)}%`, height: 2, backgroundColor: c.ink }} />
             </View>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignSelf: 'stretch', marginTop: 8 }}>
               <Text style={{ color: c.muted, fontSize: 12.5, writingDirection: 'ltr' }}>
@@ -157,17 +148,8 @@ export function GoalsScreen({
             </View>
 
             {g.target ? (
-              <View style={{ height: 2, backgroundColor: c.track, marginTop: 12, overflow: 'hidden' }}>
-                <View
-                  style={{
-                    position: 'absolute',
-                    right: 0,
-                    top: 0,
-                    bottom: 0,
-                    width: `${Math.max(2, pct)}%`,
-                    backgroundColor: c.ink,
-                  }}
-                />
+              <View style={{ height: 2, backgroundColor: c.track, marginTop: 12, flexDirection: 'row', direction: 'rtl' }}>
+                <View style={{ width: `${Math.max(2, pct)}%`, height: 2, backgroundColor: c.ink }} />
               </View>
             ) : null}
 

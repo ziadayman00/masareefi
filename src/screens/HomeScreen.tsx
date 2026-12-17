@@ -201,17 +201,27 @@ export function HomeScreen({
           style={({ pressed }) => ({
             flex: 1,
             height: 56,
+            minWidth: 0,
             borderRadius: 999,
             flexDirection: 'row',
             alignItems: 'center',
             justifyContent: 'center',
-            gap: 10,
+            gap: 6,
+            paddingHorizontal: 10,
+            overflow: 'hidden',
             backgroundColor: c.accent,
             transform: [{ scale: pressed ? 0.98 : 1 }],
           })}
         >
-          <Text style={{ color: c.onAccent, fontSize: 17, fontWeight: '700' }}>سجّل مصروف</Text>
-          <Ionicons name="add" size={20} color={c.onAccent} />
+          <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.8}
+            style={{ color: c.onAccent, fontSize: 16, fontWeight: '700', flexShrink: 1, textAlign: 'center' }}
+          >
+            سجّل مصروف
+          </Text>
+          <Ionicons name="add" size={18} color={c.onAccent} />
         </Pressable>
         <Circle icon="mic-outline" label="سجّل بالصوت" onPress={onVoice} />
         <Circle icon="disc-outline" label="التحويش" onPress={() => goTo('goals')} />
@@ -262,14 +272,11 @@ export function HomeScreen({
               </View>
               <Text style={{ color: c.ink, fontSize: 15.5, fontWeight: '700' }}>{fmt(v)}</Text>
             </View>
-            <View style={{ height: 2, backgroundColor: c.track, marginTop: 7, overflow: 'hidden' }}>
+            <View style={{ height: 2, backgroundColor: c.track, marginTop: 7, flexDirection: 'row', direction: 'rtl' }}>
               <View
                 style={{
-                  position: 'absolute',
-                  right: 0,
-                  top: 0,
-                  bottom: 0,
                   width: `${Math.max(4, Math.round((v / topAmount) * 100))}%`,
+                  height: 2,
                   backgroundColor: c.ink,
                 }}
               />
