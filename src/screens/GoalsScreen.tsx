@@ -6,6 +6,7 @@ import { useStore } from '../store';
 import { arCount, curSym, fmt } from '../domain/format';
 import { goalSaved } from '../domain/selectors';
 import { haptic } from '../haptics';
+import { SettingsAvatar } from '../ui';
 
 /**
  * الأهداف — نفس لغة الرئيسية: مفيش كروت ولا حدود.
@@ -32,7 +33,11 @@ export function GoalsScreen({
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 120, paddingHorizontal: 22 }}
       >
-        <View style={{ alignItems: 'center', paddingTop: 70 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 6 }}>
+          <SettingsAvatar />
+        </View>
+
+        <View style={{ alignItems: 'center', paddingTop: 40 }}>
           <View
             style={{
               width: 64,
@@ -91,6 +96,10 @@ export function GoalsScreen({
       showsVerticalScrollIndicator={false}
       contentContainerStyle={{ paddingBottom: 120, paddingHorizontal: 22 }}
     >
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 6 }}>
+        <SettingsAvatar />
+      </View>
+
       <Text style={{ color: c.ink, fontSize: 34, fontWeight: '800', marginTop: 16 }}>الأهداف</Text>
       <Text style={{ color: c.muted, fontSize: 13, marginTop: 4 }}>
         {arCount(goals.length, 'هدف واحد شغال', 'هدفين شغالين', 'أهداف شغالة')}

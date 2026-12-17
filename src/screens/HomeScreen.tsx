@@ -2,7 +2,7 @@ import React from 'react';
 import { Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme';
-import { AvatarBubble, CatChip, MonthPill } from '../ui';
+import { CatChip, MonthPill, SettingsAvatar } from '../ui';
 import { LiquidGlass } from '../glass/LiquidGlass';
 import { useBackdrop } from '../glass/backdrop';
 import { useStore } from '../store';
@@ -118,15 +118,7 @@ export function HomeScreen({
     >
       {/* صف الشهر + الأفاتار */}
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 6 }}>
-        <Pressable
-          onPress={() => goTo('settings')}
-          accessibilityRole="button"
-          accessibilityLabel="الإعدادات"
-          hitSlop={12}
-          style={({ pressed }) => ({ opacity: pressed ? 0.75 : 1 })}
-        >
-          <AvatarBubble />
-        </Pressable>
+        <SettingsAvatar />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <MonthPill
           label={monthLabel(period)}

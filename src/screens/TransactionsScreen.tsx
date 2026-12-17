@@ -2,7 +2,7 @@ import React from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme';
-import { AvatarBubble, CatChip, MonthPill } from '../ui';
+import { CatChip, MonthPill, SettingsAvatar } from '../ui';
 import { useStore } from '../store';
 import { dayLabel, fmt, monthLabel } from '../domain/format';
 import { categoryIcon } from '../domain/icons';
@@ -17,7 +17,7 @@ import { MonthPicker } from '../components/Chrome';
  */
 
 export function TransactionsScreen({
-  period, onPrev, onNext, onSelectPeriod, onEdit, onSettings,
+  period, onPrev, onNext, onSelectPeriod, onEdit,
 }: {
   period: string;
   onPrev: () => void;
@@ -25,7 +25,6 @@ export function TransactionsScreen({
   onSelectPeriod?: (p: string) => void;
   onEdit: (id: string) => void;
   onAdd?: () => void;
-  onSettings?: () => void;
 }) {
   const { c, dark } = useTheme();
   const [picking, setPicking] = React.useState(false);
@@ -61,15 +60,7 @@ export function TransactionsScreen({
           }}
         />
         <View style={{ marginStart: 'auto' }}>
-          <Pressable
-            onPress={onSettings}
-            accessibilityRole="button"
-            accessibilityLabel="الإعدادات"
-            hitSlop={12}
-            style={({ pressed }) => ({ opacity: pressed ? 0.75 : 1 })}
-          >
-            <AvatarBubble />
-          </Pressable>
+          <SettingsAvatar />
         </View>
       </View>
 

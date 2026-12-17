@@ -5,7 +5,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme';
 import { LiquidGlass } from '../glass/LiquidGlass';
-import { AvatarBubble, MonthPill } from '../ui';
+import { MonthPill, SettingsAvatar } from '../ui';
 import { haptic } from '../haptics';
 import { monthLabel, shiftMonth } from '../domain/format';
 import type { TabId } from '../domain/types';
@@ -227,26 +227,17 @@ export function MonthPicker({
 }
 
 export function MonthBar({
-  label, sub, onPrev, onNext, title, period, onSelect, onSettings,
+  label, sub, onPrev, onNext, title, period, onSelect,
 }: {
   label: string; sub?: string; onPrev: () => void; onNext: () => void; title?: string;
-  period?: string; onSelect?: (p: string) => void; onSettings?: () => void;
+  period?: string; onSelect?: (p: string) => void;
 }) {
   const { c, dark } = useTheme();
   const [picking, setPicking] = React.useState(false);
   return (
     <View>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 6 }}>
-        <Pressable
-          onPress={() => (onSettings ? onSettings() : undefined)}
-          accessibilityRole="button"
-          accessibilityLabel="الإعدادات"
-          hitSlop={12}
-          disabled={!onSettings}
-          style={({ pressed }) => ({ opacity: pressed ? 0.75 : 1 })}
-        >
-          <AvatarBubble />
-        </Pressable>
+        <SettingsAvatar />
         <MonthPill
           label={label}
           onPress={() => {

@@ -20,7 +20,7 @@ import { CategoryForm, DepositForm, GoalForm, TransactionForm } from './src/shee
 import { exportBackup, importBackup } from './src/backup';
 import { startFrameMonitor } from './src/perf/frames';
 import { BackdropContext } from './src/glass/backdrop';
-import { Backdrop } from './src/ui';
+import { Backdrop, SettingsRoute } from './src/ui';
 import { shiftMonth, thisPeriod } from './src/domain/period';
 import { monthLabel } from './src/domain/format';
 import type { TabId } from './src/domain/types';
@@ -252,7 +252,6 @@ function Shell() {
             onSelectPeriod={setPeriod}
             onEdit={(id) => setTxForm({ open: true, id })}
             onAdd={() => setTxForm({ open: true })}
-            onSettings={() => goTo('settings')}
           />
         );
       case 'budget':
@@ -262,7 +261,6 @@ function Shell() {
             onPrev={() => setPeriod((p) => shiftMonth(p, -1))}
             onNext={() => setPeriod((p) => shiftMonth(p, 1))}
             onSelectPeriod={setPeriod}
-            onSettings={() => goTo('settings')}
           />
         );
       case 'goals':
@@ -289,6 +287,7 @@ function Shell() {
 
   return (
     <View style={{ flex: 1 }}>
+      <SettingsRoute.Provider value={() => goTo('settings')}>
       <Backdrop />
       <StatusBar style={dark ? 'light' : 'dark'} />
       <BackdropContext.Provider value={contentRef}>
@@ -304,6 +303,7 @@ function Shell() {
         />
       </SafeAreaView>
       </BackdropContext.Provider>
+      </SettingsRoute.Provider>
 
       <VoiceSheet
         visible={voiceOpen}

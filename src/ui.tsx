@@ -106,6 +106,28 @@ export function MonthPill({ label, onPress }: { label: string; onPress: () => vo
   );
 }
 
+/**
+ * مسار الإعدادات في الـ context، مش prop على كل شاشة.
+ * أي شاشة بتحط SettingsAvatar بتاخد المسار مجانًا، ومستحيل تنساه.
+ */
+export const SettingsRoute = React.createContext<(() => void) | null>(null);
+
+export function SettingsAvatar() {
+  const open = React.useContext(SettingsRoute);
+  return (
+    <Pressable
+      onPress={open ?? undefined}
+      disabled={!open}
+      accessibilityRole="button"
+      accessibilityLabel="الإعدادات"
+      hitSlop={12}
+      style={({ pressed }) => ({ opacity: pressed ? 0.75 : 1 })}
+    >
+      <AvatarBubble />
+    </Pressable>
+  );
+}
+
 /** الأفاتار: نفس الزجاج، فبياخد دفء الخلفية زي الموك بدل ما يكون أبيض سادة. */
 export function AvatarBubble({ letter = 'ز' }: { letter?: string }) {
   const { c, dark } = useTheme();

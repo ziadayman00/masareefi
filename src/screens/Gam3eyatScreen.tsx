@@ -7,6 +7,7 @@ import { fmt, curSym, monthLabel } from '../domain/format';
 import { thisPeriod } from '../domain/period';
 import { money, status, turnMonth } from '../lib/jameya';
 import { haptic } from '../haptics';
+import { SettingsAvatar } from '../ui';
 
 /**
  * الجمعيات — التصميم المعتمد: عنوان كبير، هيرو في النص، دواير الأعضاء،
@@ -43,14 +44,7 @@ export function Gam3eyatScreen({ onAdd }: { onAdd: () => void }) {
   return (
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 120, paddingHorizontal: 22 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 6 }}>
-        <View
-          style={{
-            width: 40, height: 40, borderRadius: 999, alignItems: 'center', justifyContent: 'center',
-            backgroundColor: dark ? 'rgba(255,255,255,0.08)' : '#FFFFFF',
-          }}
-        >
-          <Text style={{ color: c.ink, fontSize: 16, fontWeight: '700' }}>ز</Text>
-        </View>
+        <SettingsAvatar />
         <Pressable
           onPress={() => {
             haptic.select();
