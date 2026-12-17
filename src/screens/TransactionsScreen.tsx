@@ -1,10 +1,11 @@
 import React from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme';
-import { CatChip, MonthPill, SettingsAvatar } from '../ui';
+import { CatChip, EmptyState, MonthPill, Segmented, SettingsAvatar } from '../ui';
 import { useStore } from '../store';
-import { dayLabel, fmt, monthLabel } from '../domain/format';
+import { curSym, dayLabel, fmt, fmtCount, monthLabel } from '../domain/format';
+import { normalizeAr } from '../domain/parse';
 import { categoryIcon } from '../domain/icons';
 import { categoryName, totals, txsOfPeriod } from '../domain/selectors';
 import type { Transaction } from '../domain/types';
@@ -12,37 +13,53 @@ import { haptic } from '../haptics';
 import { MonthPicker } from '../components/Chrome';
 
 /**
- * العمليات — التصميم المعتمد: عنوان كبير، تلات أرقام، وبعدين الأيام.
- * مفيش خطوط بين الصفوف، ومفيش كروت: الصفوف عايمة على الخلفية.
+ * العمليات: ملخص الشهر، بحث وفلترة سريعة، ثم العمليات مرتبة حسب اليوم.
+ * الصفوف تفضل عايمة على الخلفية عشان تلتزم بلغة التصميم.
  */
 
 export function TransactionsScreen({
-  period, onPrev, onNext, onSelectPeriod, onEdit,
+  period, onPrev, onNext, onSelectPeriod, onEdit, onAdd,
 }: {
   period: string;
   onPrev: () => void;
   onNext: () => void;
   onSelectPeriod?: (p: string) => void;
   onEdit: (id: string) => void;
-  onAdd?: () => void;
+  onAdd: () => void;
 }) {
   const { c, dark } = useTheme();
   const [picking, setPicking] = React.useState(false);
+  const [query, setQuery] = React.useState('');
+  const [filter, setFilter] = React.useState<'all' | 'expense' | 'income'>('all');
   const { state } = useStore();
   const list = txsOfPeriod(state, period);
   const t = totals(list);
+  const sym = curSym(state.settings.currency);
+  const cleanQuery = normalizeAr(query);
+  const compactQuery = cleanQuery.replace(/[\s,.]/g, '');
+  const visible = list.filter((tx) => {
+    if (filter !== 'all' && tx.type !== filter) return false;
+    if (!cleanQuery) return true;
+    const category = categoryName(state, tx.categoryId);
+    const haystack = normalizeAr(`${tx.note} ${category} ${tx.date} ${dayLabel(tx.date)} ${fmt(tx.amount)}`);
+    if (haystack.includes(cleanQuery)) return true;
+    return /\d/.test(cleanQuery) && haystack.replace(/[\s,.]/g, '').includes(compactQuery);
+  });
 
   const byDay = new Map<string, Transaction[]>();
-  for (const tx of list) {
+  for (const tx of visible) {
     const arr = byDay.get(tx.date) ?? [];
     arr.push(tx);
     byDay.set(tx.date, arr);
   }
   const days = [...byDay.keys()].sort().reverse();
 
-  const Stat = ({ value, label }: { value: string; label: string }) => (
+  const Stat = ({ value, unit, label }: { value: string; unit: string; label: string }) => (
     <View style={{ flex: 1 }}>
-      <Text style={{ color: c.ink, fontSize: 22, fontWeight: '800', writingDirection: 'ltr' }}>{value}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 3 }}>
+        <Text style={{ color: c.ink, fontSize: 21, fontWeight: '800', writingDirection: 'ltr' }}>{value}</Text>
+        <Text style={{ color: c.muted, fontSize: 10, fontWeight: '600' }}>{unit}</Text>
+      </View>
       <Text style={{ color: c.muted, fontSize: 12, marginTop: 3 }}>{label}</Text>
     </View>
   );
@@ -50,7 +67,8 @@ export function TransactionsScreen({
   return (
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 120, paddingHorizontal: 22 }}>
       {/* صف الشهر + الأفاتار */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', paddingTop: 6 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 6 }}>
+        <SettingsAvatar />
         <MonthPill
           label={monthLabel(period)}
           onPress={() => {
@@ -59,9 +77,6 @@ export function TransactionsScreen({
             else onPrev();
           }}
         />
-        <View style={{ marginStart: 'auto' }}>
-          <SettingsAvatar />
-        </View>
       </View>
 
       <Text style={{ color: c.ink, fontSize: 34, fontWeight: '800', marginTop: 26 }}>العمليات</Text>
@@ -78,16 +93,77 @@ export function TransactionsScreen({
         />
       ) : null}
 
-      <View style={{ flexDirection: 'row', marginTop: 26 }}>
-        <Stat value={`+${fmt(t.income)}`} label="داخل" />
-        <Stat value={`−${fmt(t.expense)}`} label="خارج" />
-        <Stat value={`${t.income - t.expense >= 0 ? '+' : '−'}${fmt(Math.abs(t.income - t.expense))}`} label="الصافي" />
+      <Text style={{ color: c.muted, fontSize: 12.5, fontWeight: '600', marginTop: 24, marginBottom: 8 }}>
+        ملخص الشهر
+      </Text>
+      <View style={{ flexDirection: 'row' }}>
+        <Stat value={`+${fmt(t.income)}`} unit={sym} label="داخل" />
+        <Stat value={`−${fmt(t.expense)}`} unit={sym} label="خارج" />
+        <Stat value={`${t.income - t.expense >= 0 ? '+' : '−'}${fmt(Math.abs(t.income - t.expense))}`} unit={sym} label="الصافي" />
       </View>
 
+      <View
+        style={{
+          minHeight: 50, flexDirection: 'row', alignItems: 'center', gap: 10,
+          marginTop: 26, paddingHorizontal: 14, borderRadius: 16,
+          borderWidth: 1, borderColor: c.line, backgroundColor: dark ? c.surface2 : 'rgba(255,255,255,0.7)',
+        }}
+      >
+        <Ionicons name="search-outline" size={19} color={c.muted} />
+        <TextInput
+          value={query}
+          onChangeText={setQuery}
+          placeholder="دور على ملاحظة، تصنيف، أو مبلغ"
+          placeholderTextColor={c.muted}
+          accessibilityLabel="ابحث في العمليات"
+          returnKeyType="search"
+          style={{ flex: 1, minWidth: 0, paddingVertical: 10, color: c.ink, fontSize: 14, textAlign: 'right' }}
+        />
+        {query ? (
+          <Pressable
+            onPress={() => setQuery('')}
+            accessibilityRole="button"
+            accessibilityLabel="امسح البحث"
+            hitSlop={8}
+          >
+            <Ionicons name="close-circle" size={19} color={c.muted} />
+          </Pressable>
+        ) : null}
+      </View>
+
+      <View style={{ marginTop: 12 }}>
+        <Segmented
+          value={filter}
+          onChange={setFilter}
+          options={[
+            { value: 'all' as const, label: 'الكل' },
+            { value: 'expense' as const, label: 'مصروف' },
+            { value: 'income' as const, label: 'دخل' },
+          ]}
+        />
+      </View>
+      <Text style={{ color: c.muted, fontSize: 12, textAlign: 'right', marginTop: 10 }}>
+        {cleanQuery || filter !== 'all'
+          ? `${fmtCount(visible.length)} من ${fmtCount(list.length)} عملية`
+          : `${fmtCount(list.length)} عملية في ${monthLabel(period)}`}
+      </Text>
+
       {days.length === 0 ? (
-        <Text style={{ color: c.muted, fontSize: 13.5, paddingVertical: 40, textAlign: 'center' }}>
-          {`مفيش عمليات في ${monthLabel(period)}`}
-        </Text>
+        list.length === 0 ? (
+          <EmptyState
+            icon="receipt-outline"
+            title={`مفيش عمليات في ${monthLabel(period)}`}
+            body="سجّل أول مصروف أو دخل، وهتلاقي ملخص الشهر هنا."
+            action={{ label: 'سجّل عملية', onPress: onAdd }}
+          />
+        ) : (
+          <EmptyState
+            icon="search-outline"
+            title="ملقيناش عمليات"
+            body="جرّب كلمة أو مبلغ تاني، أو غيّر اختيار المصروف والدخل."
+            action={{ label: 'امسح البحث', onPress: () => { setQuery(''); setFilter('all'); } }}
+          />
+        )
       ) : (
         days.map((day) => (
           <View key={day} style={{ marginTop: 34 }}>

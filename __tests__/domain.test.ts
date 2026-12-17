@@ -21,8 +21,9 @@ function tx(over: Partial<Transaction> = {}): Transaction {
 }
 
 describe('تنسيق الأرقام', () => {
-  it('fmt بيحوّل القروش لجنيه بالكامل بدون كسور', () => {
-    expect(fmt(123456)).toBe('1,235');
+  it('fmt بيعرض كسور الجنيه وقت ما تكون موجودة', () => {
+    expect(fmt(123456)).toBe('1,234.56');
+    expect(fmt(123400)).toBe('1,234');
     expect(fmt(0)).toBe('0');
   });
 

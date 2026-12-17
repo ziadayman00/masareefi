@@ -1,6 +1,6 @@
 import type { AppState, Category, CurrencyCode, Settings, TxType } from './types';
 
-export const APP_VERSION = '3.0';
+export const APP_VERSION = '1.1.0';
 
 export const MONTHS = [
   'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
@@ -44,13 +44,14 @@ export function newId(): string {
 
 export function defaultState(now: string = new Date().toISOString()): AppState {
   return {
-    version: 3,
+    version: 4,
     createdAt: now,
     updatedAt: now,
     categories: DEFAULT_CATEGORIES.map((c) => ({ ...c })),
     transactions: [],
     budgets: {},
     goals: [],
+    recurringTransactions: [],
     jameyas: [],
     theme: 'auto',
     settings: { ...DEFAULT_SETTINGS },

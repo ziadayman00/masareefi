@@ -194,7 +194,7 @@ export function Gam3eyatScreen({ onAdd }: { onAdd: () => void }) {
 
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 16 }}>
             <View style={{ width: 5, height: 5, borderRadius: 99, backgroundColor: c.ink, opacity: 0.55 }} />
-            <Text style={{ color: c.muted, fontSize: 12.5 }}>هيوصلك تنبيه قبل القسط بـ3 أيام</Text>
+            <Text style={{ color: c.muted, fontSize: 12.5 }}>مواعيد الأقساط هنا محسوبة حسب شهر بداية الجمعية</Text>
           </View>
         </>
       )}

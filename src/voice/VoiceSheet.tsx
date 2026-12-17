@@ -17,7 +17,7 @@ import { curSym, dayLabel, fmt, fmtInput, isoOf, parseISO, toMinor, todayISO } f
 import { activeCategories, firstCategoryId } from '../domain/selectors';
 import type { TxType } from '../domain/types';
 
-type Mode = 'listening' | 'text' | 'confirm' | 'correct';
+type Mode = 'ready' | 'listening' | 'text' | 'confirm' | 'correct';
 
 interface Draft {
   type: TxType;
@@ -35,7 +35,7 @@ function shiftDate(iso: string, delta: number): string {
 }
 
 /**
- * شاشة الصوت: تفتح، تدوس، تقول، يطلع كارت التأكيد مليان، تدوس سجّل.
+ * شاشة الصوت: توضح الخصوصية أولاً، ثم تبدأ التسجيل بطلب المستخدم، وتعرض التأكيد قبل الحفظ.
  * لو المايك مش متاح أو الإذن مرفوض، نفس الشاشة بتبقى كتابة بنفس السرعة.
  */
 export function VoiceSheet({
@@ -45,13 +45,15 @@ export function VoiceSheet({
   const { state, addTransaction, play, showStatus } = useStore();
   const speech = useSpeech();
 
-  const [mode, setMode] = useState<Mode>('listening');
+  const [mode, setMode] = useState<Mode>('ready');
   const [transcript, setTranscript] = useState('');
   const [text, setText] = useState('');
   const [draft, setDraft] = useState<Draft | null>(null);
   const [error, setError] = useState('');
   const [said, setSaid] = useState<string | null>(null);
   const started = useRef(false);
+  const forceListen = Platform.OS === 'web' && typeof window !== 'undefined'
+    && new URLSearchParams(window.location.search).get('forceListen') === '1';
 
   const goConfirm = (said: string) => {
     const parsed = parseSpoken(said, state.categories, todayISO());
@@ -88,13 +90,13 @@ export function VoiceSheet({
     }
     if (started.current) return;
     started.current = true;
-    void begin();
+    setMode(forceListen ? 'listening' : 'ready');
+    setTranscript('');
+    setText('');
+    setDraft(null);
+    setError('');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible]);
-
-  // للفحص البصري على الويب فقط: forceListen=1 يخلينا على شاشة الاستماع
-  const forceListen = Platform.OS === 'web' && typeof window !== 'undefined'
-    && new URLSearchParams(window.location.search).get('forceListen') === '1';
 
   /* سطر واحد بس، ولما يكون التعرف محتاج نت فعلاً ومفيش نت */
   const online = useOnline(speech.engine === 'online');
@@ -153,6 +155,30 @@ export function VoiceSheet({
 
   /* ---------- جسم الشيت حسب الحالة ---------- */
   const body = () => {
+    if (mode === 'ready') {
+      return (
+        <View style={{ alignItems: 'center', paddingVertical: space.xl }}>
+          <View
+            style={{
+              width: 76, height: 76, borderRadius: 999, alignItems: 'center', justifyContent: 'center',
+              backgroundColor: c.ink, marginBottom: space.lg,
+            }}
+          >
+            <Ionicons name="mic" size={30} color={c.onAccent} />
+          </View>
+          <Text style={{ color: c.ink, fontSize: 23, fontWeight: '800', textAlign: 'center' }}>
+            سجّلها بصوتك
+          </Text>
+          <Text style={{ color: c.muted, fontSize: 14, lineHeight: 23, textAlign: 'center', marginTop: space.md }}>
+            {'مصاريفي ما بيرفعش تسجيلك لخادم خاص بيه. حسب جهازك وإعدادات خدمة التعرف، ممكن الصوت يتعالج على الجهاز أو عبر الإنترنت. تقدر تختار الكتابة بدل الصوت.'}
+          </Text>
+          <Text style={{ color: c.ink2, fontSize: 13, lineHeight: 21, textAlign: 'center', marginTop: space.md }}>
+            {'راجع المبلغ والتصنيف والتاريخ قبل ما تسجّل العملية.'}
+          </Text>
+        </View>
+      );
+    }
+
     if (mode === 'listening' || mode === 'correct') {
       const isFix = mode === 'correct';
       return (
@@ -267,7 +293,7 @@ export function VoiceSheet({
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 16 }}>
             <View style={{ width: 5, height: 5, borderRadius: 999, backgroundColor: c.ink, opacity: 0.5 }} />
             <Text style={{ color: c.muted, fontSize: 11 }}>
-              {`محرك التعرف: ${speech.engine === 'on-device' ? 'على الجهاز' : speech.engine === 'online' ? 'خدمة النظام (نت)' : '—'}`}
+              {`محرك التعرف: ${speech.engine === 'on-device' ? 'على الجهاز' : speech.engine === 'online' ? 'خدمة النظام؛ قد تستخدم الإنترنت' : '—'}`}
               {speech.restarts > 0 ? ` · أعاد ${speech.restarts}` : ''}
             </Text>
           </View>
@@ -432,6 +458,34 @@ export function VoiceSheet({
   };
 
   const footer = () => {
+    if (mode === 'ready') {
+      return (
+        <>
+          <Button title="ابدأ التسجيل" variant="primary" block onPress={() => void begin()} />
+          <View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.sm }}>
+            <View style={{ flex: 1 }}>
+              <Button
+                title="اكتب بدل الصوت"
+                small
+                block
+                onPress={() => setMode('text')}
+              />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Button
+                title="إدخال كامل"
+                small
+                block
+                onPress={() => {
+                  onClose();
+                  onManual();
+                }}
+              />
+            </View>
+          </View>
+        </>
+      );
+    }
     if (mode === 'confirm') {
       return (
         <>
@@ -490,7 +544,7 @@ export function VoiceSheet({
   };
 
   /* شاشة الاستماع كاملة زي الموك: مش شيت */
-  if (mode === 'listening' || mode === 'correct') {
+  if (mode === 'ready' || mode === 'listening' || mode === 'correct') {
     return (
       <Modal visible={visible} animationType="fade" onRequestClose={close} statusBarTranslucent>
         <View style={{ flex: 1, paddingHorizontal: space.xl }}>

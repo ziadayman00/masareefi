@@ -4,7 +4,7 @@ import { useTheme } from '../theme';
 import { MonthBar } from '../components/Chrome';
 import { categoryIcon } from '../domain/icons';
 import { useStore } from '../store';
-import { curSym, fmt, fmtInput, monthLabel, toMinor } from '../domain/format';
+import { curSym, fmt, fmtCount, fmtInput, monthLabel, toMinor } from '../domain/format';
 import { periodRangeLabel, shiftMonth, thisPeriod } from '../domain/period';
 import { activeCategories, spentByCategory } from '../domain/selectors';
 import { Ionicons } from '@expo/vector-icons';
@@ -18,9 +18,10 @@ export function BudgetScreen({
   period, onPrev, onNext, onSelectPeriod,
 }: { period: string; onPrev: () => void; onNext: () => void; onSelectPeriod?: (p: string) => void }) {
   const { c, dark } = useTheme();
-  const { state, setBudget, copyBudget, play } = useStore();
+  const { state, setBudget, copyBudget, play, showStatus } = useStore();
   /* السقف بيتعرض منسّق وهو مش متعدّل، ورقم خام وهو متعدّل */
   const [editingCap, setEditingCap] = React.useState<string | null>(null);
+  const [capText, setCapText] = React.useState('');
   const budgets = state.budgets[period] ?? {};
   const byCat = spentByCategory(state, period);
   const cats = activeCategories(state, 'expense');
@@ -31,6 +32,8 @@ export function BudgetScreen({
     (s, cat) => s + (budgets[cat.id] > 0 ? byCat[cat.id] ?? 0 : 0),
     0,
   );
+  const spentTotal = Object.values(byCat).reduce((sum, amount) => sum + amount, 0);
+  const unbudgetedSpent = Math.max(0, spentTotal - spentBudgeted);
   const left = budgetTotal - spentBudgeted;
   const over = left < 0;
   const pct = budgetTotal ? Math.min(100, Math.round((spentBudgeted / budgetTotal) * 100)) : 0;
@@ -41,7 +44,13 @@ export function BudgetScreen({
     : isThis ? 'الشهر الحالي' : 'شهر سابق';
 
   const prevPeriod = shiftMonth(period, -1);
-  const canCopy = Object.keys(state.budgets[prevPeriod] ?? {}).length > 0;
+  const canCopy = Object.entries(state.budgets[prevPeriod] ?? {})
+    .some(([categoryId, amount]) => cats.some((cat) => cat.id === categoryId) && amount > 0 && !(budgets[categoryId] > 0));
+
+  React.useEffect(() => {
+    setEditingCap(null);
+    setCapText('');
+  }, [period]);
 
   return (
     <ScrollView
@@ -56,7 +65,7 @@ export function BudgetScreen({
       {/* الرقم الكبير: فاضل من الميزانية */}
       <View style={{ alignItems: 'center', marginTop: 34 }}>
         <Text style={{ color: c.muted, fontSize: 13 }}>
-          {budgetTotal > 0 ? (over ? 'زيادة عن الميزانية' : 'فاضل من الميزانية') : 'مفيش سقوف لسه'}
+          {budgetTotal > 0 ? (over ? 'زيادة عن السقوف' : 'فاضل من السقوف') : 'مفيش سقوف لسه'}
         </Text>
         {budgetTotal > 0 ? (
           <>
@@ -83,19 +92,37 @@ export function BudgetScreen({
               </Text>
               <Text style={{ color: c.ink, fontSize: 12.5, fontWeight: '700' }}>{`%${pct}`}</Text>
             </View>
+            {unbudgetedSpent > 0 ? (
+              <Text style={{ color: c.muted, fontSize: 12, marginTop: 12, textAlign: 'center' }}>
+                {`مصروف خارج السقوف المحددة: ${fmt(unbudgetedSpent)} ${sym}`}
+              </Text>
+            ) : null}
           </>
         ) : (
-          <Text style={{ color: c.muted, fontSize: 13.5, textAlign: 'center', marginTop: 10, lineHeight: 22 }}>
-            {'اكتب سقف لكل تصنيف تحت. الأرقام بتتحفظ لوحدها،\nوكل شهر ميزانيته لوحده.'}
-          </Text>
+          <View style={{ alignItems: 'center', marginTop: 10 }}>
+            <Text style={{ color: c.muted, fontSize: 13.5, textAlign: 'center', lineHeight: 22 }}>
+              {'اكتب سقف لكل تصنيف تحت. الأرقام بتتحفظ لوحدها،\nوكل شهر ميزانيته لوحده.'}
+            </Text>
+            {spentTotal > 0 ? (
+              <Text style={{ color: c.ink2, fontSize: 13, marginTop: 10 }}>
+                {`صرفت ${fmt(spentTotal)} ${sym} في الشهر ده`}
+              </Text>
+            ) : null}
+          </View>
         )}
       </View>
 
       {/* السقف لكل تصنيف */}
       <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 44, marginBottom: 6 }}>
         <Text style={{ color: c.ink, fontSize: 16, fontWeight: '700' }}>السقف لكل تصنيف</Text>
-        <Text style={{ color: c.muted, fontSize: 12.5 }}>{`${cats.length} تصنيف`}</Text>
+        <Text style={{ color: c.muted, fontSize: 12.5 }}>{`${fmtCount(cats.length)} تصنيف`}</Text>
       </View>
+
+      {cats.length === 0 ? (
+        <Text style={{ color: c.muted, fontSize: 13, textAlign: 'center', paddingVertical: 28, lineHeight: 22 }}>
+          مفيش تصنيفات مصروف نشطة. أضف تصنيفًا من الإعدادات عشان تحدد له سقف.
+        </Text>
+      ) : null}
 
       {cats.map((cat) => {
         const cap = budgets[cat.id] ?? 0;
@@ -126,9 +153,12 @@ export function BudgetScreen({
                 {cat.name}
               </Text>
               <TextInput
-                key={`${cat.id}-${cap}-${editingCap === cat.id ? 'e' : 'r'}`}
-                defaultValue={cap ? (editingCap === cat.id ? fmtInput(cap) : fmt(cap)) : ''}
-                onFocus={() => setEditingCap(cat.id)}
+                value={editingCap === cat.id ? capText : cap ? fmtInput(cap) : ''}
+                onFocus={() => {
+                  setEditingCap(cat.id);
+                  setCapText(cap ? fmtInput(cap) : '');
+                }}
+                onChangeText={setCapText}
                 placeholder="حدد"
                 placeholderTextColor={c.muted}
                 keyboardType="decimal-pad"
@@ -138,6 +168,7 @@ export function BudgetScreen({
                   const minor = toMinor(e.nativeEvent.text);
                   setBudget(period, cat.id, minor ?? 0);
                   setEditingCap(null);
+                  setCapText('');
                   haptic.select();
                 }}
                 style={{
@@ -187,6 +218,7 @@ export function BudgetScreen({
           onPress={() => {
             copyBudget(period, prevPeriod);
             play('save');
+            showStatus('اتضافت السقوف الناقصة من الشهر السابق');
           }}
           accessibilityRole="button"
           style={({ pressed }) => ({
@@ -198,13 +230,13 @@ export function BudgetScreen({
           })}
         >
           <Text style={{ color: c.ink, fontSize: 14, fontWeight: '700' }}>
-            {`انسخ ميزانية ${monthLabel(prevPeriod)}`}
+            {`كمّل السقوف من ${monthLabel(prevPeriod)}`}
           </Text>
         </Pressable>
       ) : null}
 
       <Text style={{ color: c.muted, fontSize: 11.5, textAlign: 'center', marginTop: 26 }}>
-        الميزانية لكل شهر لوحدها، مش بتتكرر لوحدها.
+        المصروف خارج السقوف يفضل ظاهر فوق، والسقوف مش بتتكرر تلقائيًا من شهر للتاني.
       </Text>
     </ScrollView>
   );

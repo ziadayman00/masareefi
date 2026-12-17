@@ -20,23 +20,25 @@ function shiftDate(iso: string, delta: number): string {
 /* ============================ عملية (إضافة/تعديل) ============================ */
 
 export function TransactionForm({
-  visible, txId, presetType, onClose,
+  visible, txId, presetType, recurringId, onClose,
 }: {
   visible: boolean;
   txId?: string | null;
   presetType?: TxType;
+  recurringId?: string | null;
   onClose: () => void;
 }) {
   const { space } = useTheme();
   const { state, addTransaction, updateTransaction, removeTransaction, play, showStatus } = useStore();
   const existing = txId ? state.transactions.find((t) => t.id === txId) : null;
+  const recurring = recurringId ? state.recurringTransactions.find((rule) => rule.id === recurringId) : null;
 
-  const [type, setType] = useState<TxType>(existing?.type ?? presetType ?? 'expense');
-  const [amount, setAmount] = useState(existing ? fmtInput(existing.amount) : '');
+  const [type, setType] = useState<TxType>(existing?.type ?? recurring?.type ?? presetType ?? 'expense');
+  const [amount, setAmount] = useState(existing ? fmtInput(existing.amount) : recurring ? fmtInput(recurring.amount) : '');
   const [categoryId, setCategoryId] = useState<string | null>(
-    existing?.categoryId ?? firstCategoryId(state, existing?.type ?? presetType ?? 'expense'),
+    existing?.categoryId ?? recurring?.categoryId ?? firstCategoryId(state, existing?.type ?? recurring?.type ?? presetType ?? 'expense'),
   );
-  const [note, setNote] = useState(existing?.note ?? '');
+  const [note, setNote] = useState(existing?.note ?? recurring?.title ?? '');
   const [date, setDate] = useState(existing?.date ?? todayISO());
   const [error, setError] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -45,14 +47,15 @@ export function TransactionForm({
   useEffect(() => {
     if (!visible) return;
     const tx = txId ? state.transactions.find((t) => t.id === txId) : null;
-    setType(tx?.type ?? presetType ?? 'expense');
-    setAmount(tx ? fmtInput(tx.amount) : '');
-    setCategoryId(tx?.categoryId ?? firstCategoryId(state, tx?.type ?? presetType ?? 'expense'));
-    setNote(tx?.note ?? '');
+    const recurringTx = recurringId ? state.recurringTransactions.find((rule) => rule.id === recurringId) : null;
+    setType(tx?.type ?? recurringTx?.type ?? presetType ?? 'expense');
+    setAmount(tx ? fmtInput(tx.amount) : recurringTx ? fmtInput(recurringTx.amount) : '');
+    setCategoryId(tx?.categoryId ?? recurringTx?.categoryId ?? firstCategoryId(state, tx?.type ?? recurringTx?.type ?? presetType ?? 'expense'));
+    setNote(tx?.note ?? recurringTx?.title ?? '');
     setDate(tx?.date ?? todayISO());
     setError('');
     setConfirmDelete(false);
-  }, [visible, txId, presetType]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [visible, txId, presetType, recurringId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const cats = activeCategories(state, type);
 

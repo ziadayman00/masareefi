@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { DEFAULT_SETTINGS, defaultState, fallbackCategory, newId } from './defaults';
 import { todayISO } from './format';
 import type {
-  AppState, Budgets, Category, CurrencyCode, Goal, Settings, ThemePref, Transaction, TxType,
+  AppState, Budgets, Category, CurrencyCode, Goal, Jameya, RecurringTransaction, Settings, ThemePref, Transaction, TxType,
 } from './types';
 
 /**
@@ -13,6 +13,7 @@ import type {
 export const STORE_KEY = 'masareefi.v3';
 export const BACKUP_KEY = 'masareefi.v3.prev';
 export const CORRUPT_KEY = 'masareefi.v3.corrupt';
+let saveQueue: Promise<void> = Promise.resolve();
 
 function normalizeSettings(raw: unknown): Settings {
   const out: Settings = { ...DEFAULT_SETTINGS };
@@ -41,13 +42,14 @@ export function normalizeState(raw: unknown): AppState | null {
   if (!Array.isArray(r.transactions) || !Array.isArray(r.categories)) return null;
 
   const out: AppState = {
-    version: 3,
+    version: 4,
     createdAt: typeof r.createdAt === 'string' ? r.createdAt : new Date().toISOString(),
     updatedAt: typeof r.updatedAt === 'string' ? r.updatedAt : new Date().toISOString(),
     categories: [],
     transactions: [],
     budgets: {},
     goals: [],
+    recurringTransactions: [],
     jameyas: [],
     theme: r.theme === 'light' || r.theme === 'dark' ? (r.theme as ThemePref) : 'auto',
     settings: normalizeSettings(r.settings),
@@ -126,6 +128,65 @@ export function normalizeState(raw: unknown): AppState | null {
     }
   }
 
+  if (Array.isArray(r.recurringTransactions)) {
+    for (const rawRule of r.recurringTransactions) {
+      if (!rawRule || typeof rawRule !== 'object') continue;
+      const rule = rawRule as Partial<RecurringTransaction>;
+      const type: TxType = rule.type === 'income' ? 'income' : 'expense';
+      const amount = Math.round(Number(rule.amount));
+      const dayOfMonth = Math.round(Number(rule.dayOfMonth));
+      const hour = Math.round(Number(rule.hour));
+      const category = out.categories.find((item) => item.id === rule.categoryId && item.kind === type);
+      if (
+        typeof rule.id !== 'string' || !rule.id || typeof rule.title !== 'string' || !rule.title.trim()
+        || !Number.isFinite(amount) || amount <= 0
+        || !Number.isInteger(dayOfMonth) || dayOfMonth < 1 || dayOfMonth > 28
+        || !Number.isInteger(hour) || hour < 0 || hour > 23
+        || !category
+      ) continue;
+      out.recurringTransactions.push({
+        id: rule.id,
+        title: rule.title.trim(),
+        type,
+        amount,
+        categoryId: category.id,
+        dayOfMonth,
+        hour,
+        enabled: Boolean(rule.enabled),
+        createdAt: typeof rule.createdAt === 'string' ? rule.createdAt : new Date().toISOString(),
+      });
+    }
+  }
+
+  if (Array.isArray(r.jameyas)) {
+    for (const rawJameya of r.jameyas) {
+      if (!rawJameya || typeof rawJameya !== 'object') continue;
+      const j = rawJameya as Partial<Jameya>;
+      const members = Array.isArray(j.members)
+        ? j.members.filter((member): member is string => typeof member === 'string').map((member) => member.trim())
+        : [];
+      const installment = Math.round(Number(j.installment));
+      const myIndex = Number(j.myIndex);
+      if (
+        typeof j.id !== 'string' || !j.id || typeof j.name !== 'string' || !j.name.trim()
+        || members.length < 2 || members.some((member) => !member)
+        || new Set(members).size !== members.length
+        || !Number.isFinite(installment) || installment <= 0
+        || !Number.isInteger(myIndex) || myIndex < 0 || myIndex >= members.length
+        || typeof j.startMonth !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(j.startMonth)
+      ) continue;
+      out.jameyas.push({
+        id: j.id,
+        name: j.name.trim(),
+        members,
+        installment,
+        startMonth: j.startMonth,
+        myIndex,
+        createdAt: typeof j.createdAt === 'string' ? j.createdAt : new Date().toISOString(),
+      });
+    }
+  }
+
   return out;
 }
 
@@ -179,14 +240,14 @@ export async function loadState(): Promise<LoadResult> {
 /** بيحفظ. بيرجع false لو التخزين رفض (مساحة أو صلاحيات). */
 export async function saveState(state: AppState): Promise<boolean> {
   const next: AppState = { ...state, updatedAt: new Date().toISOString() };
-  try {
+  const write = saveQueue.then(async () => {
     const prev = await AsyncStorage.getItem(STORE_KEY);
-    await AsyncStorage.setItem(STORE_KEY, JSON.stringify(next));
     if (prev) await AsyncStorage.setItem(BACKUP_KEY, prev);
+    await AsyncStorage.setItem(STORE_KEY, JSON.stringify(next));
     return true;
-  } catch {
-    return false;
-  }
+  }).catch(() => false);
+  saveQueue = write.then(() => undefined);
+  return write;
 }
 
 /* ---------- النسخة الاحتياطية ---------- */
@@ -202,7 +263,7 @@ export interface BackupFile {
 export function buildBackup(state: AppState, now: string = new Date().toISOString()): BackupFile {
   return {
     app: 'masareefi',
-    version: 3,
+    version: 4,
     exportedAt: now,
     counts: {
       transactions: state.transactions.length,

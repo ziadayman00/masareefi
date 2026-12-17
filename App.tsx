@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { I18nManager, Linking, Platform, View } from 'react-native';
+import * as Notifications from 'expo-notifications';
 
 /* التطبيق عربي بالكامل: الاتجاه ثابت من اليمين لليسار مهما كانت لغة الجهاز */
 I18nManager.allowRTL(true);
@@ -24,6 +25,15 @@ import { Backdrop, SettingsRoute } from './src/ui';
 import { shiftMonth, thisPeriod } from './src/domain/period';
 import { monthLabel } from './src/domain/format';
 import type { TabId } from './src/domain/types';
+
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({
+    shouldShowBanner: true,
+    shouldShowList: true,
+    shouldPlaySound: true,
+    shouldSetBadge: false,
+  }),
+});
 
 type Screen = TabId | 'settings';
 
@@ -69,7 +79,7 @@ function Shell() {
   const [period, setPeriod] = useState(() => thisPeriod(state.settings.monthStart));
 
   const [voiceOpen, setVoiceOpen] = useState(false);
-  const [txForm, setTxForm] = useState<{ open: boolean; id?: string | null }>({ open: false });
+  const [txForm, setTxForm] = useState<{ open: boolean; id?: string | null; recurringId?: string | null }>({ open: false });
   const [goalForm, setGoalForm] = useState<{ open: boolean; id?: string | null }>({ open: false });
   const [deposit, setDeposit] = useState<{ open: boolean; id: string | null }>({ open: false, id: null });
   const [catForm, setCatForm] = useState<{ open: boolean; id?: string | null; kind: 'expense' | 'income' }>({
@@ -78,6 +88,30 @@ function Shell() {
     kind: 'expense',
   });
   const [wipeOpen, setWipeOpen] = useState(false);
+  const pendingRecurringId = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    const route = (response: Notifications.NotificationResponse | null) => {
+      if (!response || response.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return;
+      const recurringId = response.notification.request.content.data?.recurringId;
+      if (typeof recurringId !== 'string') return;
+      setScreen('home');
+      if (store.ready) setTxForm({ open: true, recurringId });
+      else pendingRecurringId.current = recurringId;
+      void Notifications.clearLastNotificationResponseAsync();
+    };
+    const initial = Notifications.getLastNotificationResponse();
+    route(initial);
+    const subscription = Notifications.addNotificationResponseReceivedListener(route);
+    return () => subscription.remove();
+  }, [store.ready]);
+
+  useEffect(() => {
+    if (!store.ready || !pendingRecurringId.current) return;
+    setTxForm({ open: true, recurringId: pendingRecurringId.current });
+    pendingRecurringId.current = null;
+  }, [store.ready]);
 
   /* من بره التطبيق: تايل أو ودجت أو اختصار -> شاشة الاستماع على طول */
   useEffect(() => {
@@ -197,6 +231,7 @@ function Shell() {
   const onExport = async () => {
     const res = await exportBackup(state);
     if (res.ok) {
+      if (res.exportedAt) store.markExported(res.exportedAt);
       showStatus(`صدّرنا ${res.fileName ?? 'الملف'}`);
       play('save');
     } else if (res.message) {
@@ -313,6 +348,7 @@ function Shell() {
       <TransactionForm
         visible={txForm.open}
         txId={txForm.id}
+        recurringId={txForm.recurringId}
         onClose={() => setTxForm({ open: false })}
       />
       <GoalForm visible={goalForm.open} goalId={goalForm.id} onClose={() => setGoalForm({ open: false })} />

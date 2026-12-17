@@ -14,6 +14,7 @@ import { subscribeGlass, tierLabel } from '../glass/diag';
 import { ExpoSpeechRecognitionModule } from 'expo-speech-recognition';
 import type { GlassDiag } from '../glass/diag';
 import type { CurrencyCode, ThemePref } from '../domain/types';
+import { RecurringSection } from './RecurringSection';
 
 export function SettingsScreen({
   onExport, onImport, onWipe, onAddCategory, onEditCategory,
@@ -36,7 +37,9 @@ export function SettingsScreen({
   const s = state.settings;
   const perf = usePerf();
   const [glass, setGlass] = React.useState<GlassDiag | null>(null);
+  const [showPerf, setShowPerf] = React.useState(false);
   const [speechNote, setSpeechNote] = React.useState<string | null>(null);
+  const [showPrivacy, setShowPrivacy] = React.useState(false);
   const [speechInfo, setSpeechInfo] = React.useState({
     service: '—', onDevice: '—', arabic: '—', canDownload: false,
   });
@@ -120,6 +123,7 @@ export function SettingsScreen({
               </View>
               <Pressable
                 onPress={() => onEditCategory(cat.id)}
+                accessibilityRole="button"
                 accessibilityLabel={`تعديل ${cat.name}`}
                 hitSlop={6}
                 style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}
@@ -128,6 +132,7 @@ export function SettingsScreen({
               </Pressable>
               <Pressable
                 onPress={() => toggleCategoryArchived(cat.id)}
+                accessibilityRole="button"
                 accessibilityLabel={cat.archived ? `إرجاع ${cat.name}` : `أرشفة ${cat.name}`}
                 hitSlop={6}
                 style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}
@@ -303,7 +308,7 @@ export function SettingsScreen({
         <Card>
           <Text style={{ color: c.muted, fontSize: type.tiny, lineHeight: 22, marginBottom: space.lg }}>
             كل حاجة على الموبايل نفسه. لو غيّرت الجهاز أو مسحت بيانات التطبيق، البيانات تروح.
-            صدّر ملف من وقت للتاني واحفظه في Drive أو ابعته لنفسك.
+            صدّر ملف من وقت للتاني واحفظه في مكان آمن. ملف JSON غير مشفّر.
           </Text>
           <Button title="صدّر ملف JSON" variant="primary" block onPress={onExport} />
           <Button title="استورد من ملف" block onPress={onImport} style={{ marginTop: space.sm }} />
@@ -312,6 +317,43 @@ export function SettingsScreen({
               ? `آخر تصدير: ${dayLabel(state.lastExportAt.slice(0, 10))}`
               : 'لسه مصدّرتش نسخة'}
           </Text>
+        </Card>
+      </View>
+
+      <RecurringSection />
+
+      <View style={{ marginTop: space.xxxl }}>
+        <SectionLabel top={space.xxxl}>الخصوصية</SectionLabel>
+        <Card>
+          <Text style={{ color: c.muted, fontSize: type.tiny, lineHeight: 22 }}>
+            معاملاتك محفوظة داخل التطبيق على الجهاز. الصوت لا يبدأ إلا باختيارك، وقد تستخدم خدمة النظام الإنترنت للتعرّف عليه. راجع التفاصيل قبل استخدام التسجيل الصوتي أو تصدير نسخة.
+          </Text>
+          <Button
+            title={showPrivacy ? 'اخفِ التفاصيل' : 'اعرض تفاصيل الخصوصية'}
+            small
+            block
+            onPress={() => setShowPrivacy((value) => !value)}
+            style={{ marginTop: space.md }}
+          />
+          {showPrivacy ? (
+            <View style={{ marginTop: space.md, gap: space.sm }}>
+              <Text style={{ color: c.ink2, fontSize: type.tiny, lineHeight: 22 }}>
+                • المصروفات والأهداف والإعدادات تُحفظ محليًا؛ لا يوجد حساب أو مزامنة مع خادم لمصاريفي.
+              </Text>
+              <Text style={{ color: c.ink2, fontSize: type.tiny, lineHeight: 22 }}>
+                • التسجيل يبدأ بعد اختيارك. خدمة التعرف التابعة للنظام قد تعالج الصوت على الجهاز أو عبر الإنترنت حسب إعداداتها. يمكنك استخدام الكتابة بدلًا منه.
+              </Text>
+              <Text style={{ color: c.ink2, fontSize: type.tiny, lineHeight: 22 }}>
+                • عند الحاجة للتعرف عبر الإنترنت، يفحص التطبيق الاتصال بطلب إلى clients3.google.com؛ الفحص لا يرسل تسجيلاتك أو معاملاتك.
+              </Text>
+              <Text style={{ color: c.ink2, fontSize: type.tiny, lineHeight: 22 }}>
+                • التذكيرات مجدولة محليًا. النسخة الاحتياطية JSON غير مشفرة وتُحفظ في المكان الذي تختاره. مسح بيانات التطبيق لا يحذف النسخ خارج التطبيق.
+              </Text>
+              <Text style={{ color: c.muted, fontSize: type.tiny, lineHeight: 21, marginTop: space.xs }}>
+                نسخة سياسة الخصوصية ورابط التواصل لازم يتضافوا قبل نشر التطبيق على المتجر.
+              </Text>
+            </View>
+          ) : null}
         </Card>
       </View>
 
@@ -355,8 +397,7 @@ export function SettingsScreen({
         <SectionLabel top={space.xxxl}>التعرف على الكلام</SectionLabel>
         <Card>
           <Text style={{ color: c.muted, fontSize: type.tiny, lineHeight: 22, marginBottom: space.lg }}>
-            التطبيق بيستخدم خدمة التعرف بتاعة النظام. على أندرويد 13+ تقدر تنزّل
-            موديل العربي على الجهاز نفسه، فيشتغل من غير نت.
+            مصاريفي ما بيرفعش تسجيلك لخادم خاص بيه. خدمة التعرف بتاعة النظام ممكن تعالج الصوت على الجهاز أو عبر الإنترنت حسب الجهاز وإعدادات مزوّد الخدمة. على أندرويد 13+ تقدر تنزّل موديل العربي للتعرف على الجهاز نفسه.
           </Text>
           {[
             ['خدمة التعرف', speechInfo.service],
@@ -399,8 +440,20 @@ export function SettingsScreen({
 
       {/* الأداء: القياس اللي التطبيق بيعتمد عليه في قرار البلور */}
       <View style={{ marginTop: space.xxxl }}>
-        <SectionLabel top={space.xxxl}>الأداء</SectionLabel>
+        <SectionLabel top={space.xxxl}>الأداء والدعم</SectionLabel>
         <Card>
+          <Pressable
+            onPress={() => setShowPerf((value) => !value)}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: showPerf }}
+            style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.sm }}
+          >
+            <Text style={{ flex: 1, color: c.ink, fontSize: type.bodySm, fontWeight: '700' }}>
+              تفاصيل الأداء الفني
+            </Text>
+            <Ionicons name={showPerf ? 'chevron-up' : 'chevron-down'} size={18} color={c.muted} />
+          </Pressable>
+          {showPerf ? <>
           <Text style={{ color: c.muted, fontSize: type.tiny, lineHeight: 22, marginBottom: space.lg }}>
             التطبيق بيقيس إيقاع الفريمات بنفسه كل ٦٠ فريم. لو البلور الحقيقي نزّل
             الأداء، بينزل لوحده لسطح ثابت شكله قريب — من غير ما تسأل.
@@ -447,6 +500,7 @@ export function SettingsScreen({
           {blurHardwareSupported && !perf.blurAllowed ? (
             <Button title="جرّب البلور تاني" small block onPress={() => retryBlur()} style={{ marginTop: space.md }} />
           ) : null}
+          </> : null}
         </Card>
       </View>
 
@@ -455,8 +509,7 @@ export function SettingsScreen({
         <Card>
           <Text style={{ color: c.muted, fontSize: type.tiny, lineHeight: 22 }}>
             {`مصاريفي · إصدار ${APP_VERSION}\n`}
-            بيشتغل بدون إنترنت، وبيحفظ على جهازك. التعرف على الكلام من الجهاز نفسه
-            وبيحتاج نت لحظة التسجيل بس، وممكن تكتب بدله في أي وقت.
+            بيحفظ بياناتك على جهازك. التعرف على الكلام بيستخدم خدمة النظام؛ ممكن يشتغل على الجهاز أو يحتاج إنترنت حسب الجهاز وموديل اللغة وإعدادات مزوّد الخدمة. تقدر تكتب بدل الصوت في أي وقت.
           </Text>
         </Card>
       </View>

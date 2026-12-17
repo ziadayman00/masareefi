@@ -21,7 +21,9 @@ export function normalizeAr(input: string): string {
     .replace(/ة/g, 'ه')
     .replace(/[\u0660-\u0669]/g, (c) => String(c.charCodeAt(0) - 0x0660))
     .replace(/[\u06F0-\u06F9]/g, (c) => String(c.charCodeAt(0) - 0x06F0))
-    .replace(/[،,]/g, ' ')
+    .replace(/\u066B/g, '.')
+    .replace(/(\d)[,٬](\d{3})(?=\D|$)/g, '$1$2')
+    .replace(/[،,٬]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -45,6 +47,11 @@ export const MULT_WORDS: Record<string, number> = {
 };
 
 type CatRule = { name: string; kind: TxType; words: string[] };
+const BUILTIN_CATEGORY_IDS: Record<string, string> = {
+  راتب: 'c-salary', 'شغل حر': 'c-freelance', 'دخل تاني': 'c-inc-okhra',
+  أكل: 'c-akl', مواصلات: 'c-mowaslat', 'موبايل ونت': 'c-mobile',
+  بيت: 'c-beit', شخصي: 'c-shakhsi', تحويش: 'c-tahweesh',
+};
 
 /** كلمات بتدل على التصنيف (مكتوبة موحّدة) */
 export const CAT_WORDS: CatRule[] = [
@@ -110,13 +117,28 @@ function findCategoryId(
 ): string | null {
   const want = normalizeAr(name);
   const active = categories.filter((c) => !c.archived && c.kind === kind);
-  const exact = active.find((c) => normalizeAr(c.name) === want);
-  if (exact) return exact.id;
-  const loose = active.find((c) => {
-    const n = normalizeAr(c.name);
-    return n.includes(want) || want.includes(n);
-  });
-  return loose ? loose.id : null;
+  return active.find((c) => normalizeAr(c.name) === want)?.id
+    ?? active.find((c) => c.id === BUILTIN_CATEGORY_IDS[name])?.id
+    ?? null;
+}
+
+function cleanCategoryToken(token: string): string {
+  let clean = token;
+  if (clean.length > 1 && clean.startsWith('و')) clean = clean.slice(1);
+  if (clean.startsWith('لل') && clean.length > 2) clean = clean.slice(2);
+  else if ((clean.startsWith('ل') || clean.startsWith('ب')) && clean.length > 2) clean = clean.slice(1);
+  if (clean.startsWith('ال') && clean.length > 2) clean = clean.slice(2);
+  return clean;
+}
+
+function phraseTokens(tokens: string[], phrase: string): string[] | null {
+  const wanted = normalizeAr(phrase).split(' ').filter(Boolean).map(cleanCategoryToken);
+  if (!wanted.length) return null;
+  for (let start = 0; start <= tokens.length - wanted.length; start += 1) {
+    const candidate = tokens.slice(start, start + wanted.length);
+    if (candidate.every((token, index) => cleanCategoryToken(token) === wanted[index])) return candidate;
+  }
+  return null;
 }
 
 export function parseSpoken(text: string, categories: Category[], today: string): ParsedSpoken {
@@ -129,7 +151,7 @@ export function parseSpoken(text: string, categories: Category[], today: string)
   const digit = norm.match(/\d+(?:[.,]\d+)?/);
   if (digit) {
     amount = parseFloat(digit[0].replace(',', '.'));
-    amountTokens = [digit[0]];
+    amountTokens = tokens.filter((token) => token.includes(digit[0]));
   } else {
     // 2) أرقام بالكلام: «مية وعشرين» = 120، «الف وخمسمية» = 1500
     let total = 0;
@@ -150,23 +172,39 @@ export function parseSpoken(text: string, categories: Category[], today: string)
   }
 
   // 3) التصنيف: أول كلمة مفتاحية موجودة في الكلام
-  let match: { name: string; kind: TxType; token: string } | null = null;
+  let match: { name: string; kind: TxType; categoryId: string; tokens: string[] } | null = null;
+
+  // اسم التصنيف الذي أنشأه المستخدم له الأولوية على الكلمات العامة.
+  const customMatches = categories
+    .filter((category) => !category.archived)
+    .map((category) => ({ category, tokens: phraseTokens(tokens, category.name) }))
+    .filter((item): item is { category: Category; tokens: string[] } => item.tokens !== null)
+    .sort((a, b) => normalizeAr(b.category.name).length - normalizeAr(a.category.name).length);
+  const custom = customMatches[0];
+  if (custom) {
+    match = {
+      name: custom.category.name,
+      kind: custom.category.kind,
+      categoryId: custom.category.id,
+      tokens: custom.tokens,
+    };
+  }
+
   for (const rule of NORMALIZED_RULES) {
+    if (match) break;
     for (const word of rule.words) {
-      const hit = tokens.find((raw) => {
-        const tok = raw.replace(/^و/, '').replace(/^ال/, '');
-        return word.length <= 3 ? tok === word : tok.includes(word);
-      });
+      const hit = phraseTokens(tokens, word);
       if (hit) {
-        match = { name: rule.name, kind: rule.kind, token: hit };
+        const categoryId = findCategoryId(categories, rule.name, rule.kind);
+        if (!categoryId) continue;
+        match = { name: rule.name, kind: rule.kind, categoryId, tokens: hit };
         break;
       }
     }
-    if (match) break;
   }
 
   const type: TxType = match ? match.kind : 'expense';
-  let categoryId = match ? findCategoryId(categories, match.name, type) : null;
+  let categoryId = match ? match.categoryId : null;
   if (!categoryId) {
     const fallbackName = type === 'income' ? 'دخل تاني' : 'أخرى';
     categoryId =
@@ -179,7 +217,7 @@ export function parseSpoken(text: string, categories: Category[], today: string)
   const note = tokens
     .filter((t) => {
       if (amountTokens.includes(t)) return false;
-      if (match && t === match.token) return false;
+      if (match && match.tokens.includes(t)) return false;
       if (STOPWORDS.has(t.replace(/^و/, ''))) return false;
       return true;
     })

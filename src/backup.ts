@@ -14,13 +14,15 @@ import type { AppState } from './domain/types';
 export interface ExportResult {
   ok: boolean;
   fileName?: string;
+  exportedAt?: string;
   message?: string;
 }
 
 export async function exportBackup(state: AppState): Promise<ExportResult> {
   const fileName = `masareefi-${todayISO()}.json`;
   try {
-    const backup = buildBackup(state);
+    const exportedAt = new Date().toISOString();
+    const backup = buildBackup(state, exportedAt);
     const file = new File(Paths.cache, fileName);
     if (file.exists) file.delete();
     file.create();
@@ -34,7 +36,7 @@ export async function exportBackup(state: AppState): Promise<ExportResult> {
       dialogTitle: 'صدّر نسخة من مصاريفي',
       UTI: 'public.json',
     });
-    return { ok: true, fileName };
+    return { ok: true, fileName, exportedAt };
   } catch {
     return { ok: false, message: 'التصدير وقف. جرّب تاني.' };
   }

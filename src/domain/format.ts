@@ -3,16 +3,12 @@ import type { CurrencyCode } from './types';
 
 /* ---------- أرقام ---------- */
 
-const NF = new Intl.NumberFormat('en-US', {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
+const MONEY = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
 const NF0 = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 
-/** 12345 (قرش) -> "123.45" */
+/** 12345 (قرش) -> "123.45" مع إخفاء الكسور غير الموجودة */
 export function fmt(minor: number): string {
-  /* الجنيه بالكامل، بدون كسور — زي التصميم المعتمد */
-  return NF0.format(Math.round((Number(minor) || 0) / 100));
+  return MONEY.format((Number(minor) || 0) / 100);
 }
 
 /** للأعداد: عمليات، تصنيفات، أهداف */

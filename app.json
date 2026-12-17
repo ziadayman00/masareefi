@@ -2,7 +2,7 @@
   "expo": {
     "name": "مصاريفي",
     "slug": "masareefi",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "masareefi",
@@ -13,7 +13,7 @@
     ],
     "android": {
       "package": "com.ziadayman00.masareefi",
-      "versionCode": 1,
+      "versionCode": 2,
       "adaptiveIcon": {
         "backgroundColor": "#2C5159",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -44,13 +44,15 @@
       "expo-sharing",
       "expo-font",
       "expo-asset",
+      [
+        "expo-notifications",
+        {
+          "enableRemoteNotifications": false,
+          "defaultChannel": "recurring-reminders"
+        }
+      ],
       "./plugins/withQuickRecord",
       "./plugins/withGradleRepoRetries"
-    ],
-    "extra": {
-      "eas": {
-        "projectId": ""
-      }
-    }
+    ]
   }
 }

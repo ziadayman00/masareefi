@@ -35,6 +35,20 @@ export interface Goal {
   archived: boolean;
 }
 
+/** تذكير شهري بعملية؛ لا ينشئ معاملة إلا بعد مراجعة المستخدم. */
+export interface RecurringTransaction {
+  id: string;
+  title: string;
+  type: TxType;
+  /** بالقروش */
+  amount: number;
+  categoryId: string;
+  dayOfMonth: number;
+  hour: number;
+  enabled: boolean;
+  createdAt: string;
+}
+
 export type CurrencyCode = 'EGP' | 'SAR' | 'AED' | 'USD' | 'EUR';
 
 export type ThemePref = 'auto' | 'light' | 'dark';
@@ -59,6 +73,7 @@ export interface AppState {
   transactions: Transaction[];
   budgets: Budgets;
   goals: Goal[];
+  recurringTransactions: RecurringTransaction[];
   jameyas: Jameya[];
   theme: ThemePref;
   settings: Settings;

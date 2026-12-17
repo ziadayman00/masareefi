@@ -8,6 +8,7 @@ import { useBackdrop } from '../glass/backdrop';
 import { useStore } from '../store';
 import { curSym, fmt, monthLabel } from '../domain/format';
 import { periodDays } from '../domain/periodStats';
+import { comparePeriodSpend } from '../domain/periodComparison';
 import { MonthPicker } from '../components/Chrome';
 import { categoryIcon } from '../domain/icons';
 import { categoryName, spentByCategory, totals, txsOfPeriod } from '../domain/selectors';
@@ -95,6 +96,7 @@ export function HomeScreen({
   const byCat: Record<string, number> = { ...spentByCategory(state, period) };
   delete byCat['c-tahweesh'];
   const days = periodDays(period, state.settings.monthStart);
+  const comparison = comparePeriodSpend(state, period);
   const sym = curSym(state.settings.currency);
 
   /* التحويش مش مصروف: مش بينافس على الهيرو */
@@ -218,6 +220,32 @@ export function HomeScreen({
         <View style={{ width: 1, alignSelf: 'stretch', backgroundColor: c.line }} />
         <Stat value={fmt(avg)} unit={sym} label="متوسط اليوم" />
       </View>
+
+      {comparison ? (
+        <View style={{ alignItems: 'center', marginTop: 24, paddingTop: 14, borderTopWidth: 1, borderTopColor: c.line }}>
+          <Text style={{ color: c.muted, fontSize: 12 }}>
+            {comparison.comparedDays
+              ? 'مقارنة بنفس عدد الأيام من الشهر اللي فات'
+              : `مقارنة بـ${monthLabel(comparison.previousPeriod)}`}
+          </Text>
+          {comparison.previous === 0 ? (
+            <Text style={{ color: c.ink2, fontSize: 13, marginTop: 6 }}>
+              {comparison.current === 0 ? 'مفيش مصروف للمقارنة لحد دلوقتي' : 'دي أول فترة فيها مصروف مسجّل'}
+            </Text>
+          ) : (
+            <>
+              <Text style={{ color: c.ink, fontSize: 15, fontWeight: '700', marginTop: 6 }}>
+                {comparison.change === 0
+                  ? 'مصروفك زي الفترة المقارنة'
+                  : `مصروفك ${comparison.change > 0 ? 'أعلى' : 'أقل'} بـ ${fmt(Math.abs(comparison.change))} ${sym}`}
+              </Text>
+              <Text style={{ color: c.muted, fontSize: 11.5, marginTop: 3, writingDirection: 'ltr' }}>
+                {`${fmt(comparison.current)} / ${fmt(comparison.previous)} ${sym}${comparison.changePercent === null ? '' : ` · ${comparison.changePercent > 0 ? '+' : ''}${comparison.changePercent}%`}`}
+              </Text>
+            </>
+          )}
+        </View>
+      ) : null}
 
       {/* وين راحت الفلوس */}
       <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 40, marginBottom: 6 }}>

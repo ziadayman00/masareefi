@@ -7,7 +7,7 @@ import type { Cue } from './audio';
 import { defaultState, newId } from './domain/defaults';
 import { loadState, saveState } from './domain/storage';
 import type {
-  AppState, Category, Goal, Jameya, Settings, ThemePref, Transaction, TxType,
+  AppState, Category, Goal, Jameya, RecurringTransaction, Settings, ThemePref, Transaction, TxType,
 } from './domain/types';
 
 /**
@@ -35,6 +35,10 @@ interface Store {
   addJameya: (j: Omit<Jameya, 'id' | 'createdAt'>) => void;
   removeJameya: (id: string) => void;
 
+  addRecurringTransaction: (rule: Omit<RecurringTransaction, 'id' | 'createdAt'>) => string;
+  updateRecurringTransaction: (id: string, patch: Partial<Omit<RecurringTransaction, 'id' | 'createdAt'>>) => void;
+  removeRecurringTransaction: (id: string) => void;
+
   addTransaction: (tx: NewTx) => Transaction;
   updateTransaction: (id: string, patch: Partial<NewTx>) => void;
   removeTransaction: (id: string) => void;
@@ -51,6 +55,7 @@ interface Store {
   toggleCategoryArchived: (id: string) => void;
 
   replaceState: (next: AppState) => void;
+  markExported: (at: string) => void;
   wipe: () => void;
 }
 
@@ -188,7 +193,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     update((prev) => {
       const source = prev.budgets[fromPeriod];
       if (!source) return prev;
-      return { ...prev, budgets: { ...prev.budgets, [period]: { ...source } } };
+      return {
+        ...prev,
+        budgets: { ...prev.budgets, [period]: { ...source, ...(prev.budgets[period] ?? {}) } },
+      };
     });
   }, [update]);
 
@@ -221,6 +229,32 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const removeJameya = useCallback((id: string) => {
     update((prev) => ({ ...prev, jameyas: (prev.jameyas ?? []).filter((x) => x.id !== id) }));
+  }, [update]);
+
+  /* ---------- التذكيرات الشهرية ---------- */
+  const addRecurringTransaction = useCallback((rule: Omit<RecurringTransaction, 'id' | 'createdAt'>) => {
+    const id = newId();
+    update((prev) => ({
+      ...prev,
+      recurringTransactions: [...(prev.recurringTransactions ?? []), { ...rule, id, createdAt: new Date().toISOString() }],
+    }));
+    return id;
+  }, [update]);
+
+  const updateRecurringTransaction = useCallback((id: string, patch: Partial<Omit<RecurringTransaction, 'id' | 'createdAt'>>) => {
+    update((prev) => ({
+      ...prev,
+      recurringTransactions: (prev.recurringTransactions ?? []).map((rule) =>
+        rule.id === id ? { ...rule, ...patch } : rule,
+      ),
+    }));
+  }, [update]);
+
+  const removeRecurringTransaction = useCallback((id: string) => {
+    update((prev) => ({
+      ...prev,
+      recurringTransactions: (prev.recurringTransactions ?? []).filter((rule) => rule.id !== id),
+    }));
   }, [update]);
 
   /* ---------- التصنيفات ---------- */
@@ -274,6 +308,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     commit(next);
   }, [commit]);
 
+  const markExported = useCallback((at: string) => {
+    update((prev) => ({ ...prev, lastExportAt: at }));
+  }, [update]);
+
   const wipe = useCallback(() => {
     setState((prev) => {
       const fresh = defaultState();
@@ -289,20 +327,22 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     showStatus, clearStatus, play,
     setTheme, updateSettings,
     addJameya, removeJameya,
+    addRecurringTransaction, updateRecurringTransaction, removeRecurringTransaction,
     addTransaction, updateTransaction, removeTransaction,
     setBudget, copyBudget,
     addGoal, updateGoal, removeGoal,
     addCategory, renameCategory, toggleCategoryArchived,
-    replaceState, wipe,
+    replaceState, markExported, wipe,
   }), [
     state, ready, storageOk, warning, status,
     showStatus, clearStatus, play,
     setTheme, updateSettings,
+    addRecurringTransaction, updateRecurringTransaction, removeRecurringTransaction,
     addTransaction, updateTransaction, removeTransaction,
     setBudget, copyBudget,
     addGoal, updateGoal, removeGoal,
     addCategory, renameCategory, toggleCategoryArchived,
-    replaceState, wipe,
+    replaceState, markExported, wipe,
   ]);
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

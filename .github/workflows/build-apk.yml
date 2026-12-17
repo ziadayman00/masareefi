@@ -1,4 +1,4 @@
-name: build-apk
+name: preview-apk
 
 # بيبني APK للتحميل مع كل دفعة على main، أو لما تدوس Run workflow بنفسك.
 on:
@@ -8,7 +8,7 @@ on:
 
 jobs:
   build:
-    name: بناء APK
+    name: بناء APK للتجربة
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
@@ -53,7 +53,7 @@ jobs:
           restore-keys: |
             gradle-${{ runner.os }}-
 
-      - name: بناء APK (debug)
+      - name: بناء APK تثبيت تجريبي
         working-directory: android
         run: ./gradlew assembleRelease --no-daemon --stacktrace -Pandroid.enableMinifyInReleaseBuilds=false -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
         env:
@@ -62,7 +62,7 @@ jobs:
       - name: رفع الـ APK كملف قابل للتحميل
         uses: actions/upload-artifact@v4
         with:
-          name: masareefi-debug-apk
+          name: masareefi-preview-apk
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 90
